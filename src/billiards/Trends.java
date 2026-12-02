@@ -47,7 +47,12 @@ final class Trends {
     private static final int MAGIC = 0x42494C31;
     private static final int LIMIT = 20_000;
     private final Map<Metric, ArrayDeque<Sample>> data = new EnumMap<>(Metric.class);
+    private final double startTime;
     private double lastTime = Double.NEGATIVE_INFINITY;
+
+    Trends() { this(0); }
+
+    Trends(double startTime) { this.startTime = startTime; }
 
     void clear() {
         data.clear();
@@ -55,15 +60,16 @@ final class Trends {
     }
 
     void sample(BilliardsModel.State state, Set<Metric> metrics, double interval, boolean force) {
-        if (state.time() < lastTime) clear();
-        if (!force && state.time() + 1e-9 < lastTime + interval) return;
+        double elapsed = state.time() - startTime;
+        if (elapsed < lastTime) clear();
+        if (!force && elapsed + 1e-9 < lastTime + interval) return;
         for (Metric metric : metrics) {
             ArrayDeque<Sample> series = data.computeIfAbsent(metric, ignored -> new ArrayDeque<>());
-            if (!series.isEmpty() && series.getLast().time() == state.time()) series.removeLast();
-            series.addLast(new Sample(state.time(), metric.measure(state)));
+            if (!series.isEmpty() && series.getLast().time() == elapsed) series.removeLast();
+            series.addLast(new Sample(elapsed, metric.measure(state)));
             if (series.size() > LIMIT) series.removeFirst();
         }
-        lastTime = state.time();
+        lastTime = elapsed;
     }
 
     List<Sample> samples(Metric metric) {

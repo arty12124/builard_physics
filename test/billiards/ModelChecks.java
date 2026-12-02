@@ -4,7 +4,6 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
@@ -107,28 +106,50 @@ public final class ModelChecks {
     }
 
     private static void worker(Path csv) throws Exception {
-        var finished = new CountDownLatch(1);
-        var shot = new AtomicBoolean();
+        var started = new CountDownLatch(1);
+        var firstFinished = new CountDownLatch(1);
+        var secondFinished = new CountDownLatch(1);
+        var reset = new CountDownLatch(1);
         var physicsThread = new AtomicBoolean();
-        var trends = new Trends();
-        var metrics = EnumSet.of(Trends.Metric.SPEED, Trends.Metric.X);
+        var visibleBeforeStop = new AtomicBoolean();
+        Trends trends;
         try (var controller = new SimulationController()) {
-            var listener = new SimulationController.Listener() {
-                @Override
-                public void onState(BilliardsModel.State state) {
-                    physicsThread.set(Thread.currentThread().getName().equals("billiards-physics"));
-                    trends.sample(state, metrics, 0.1, !state.moving());
-                    if (shot.get() && !state.moving()) finished.countDown();
-                }
-
-                @Override
-                public void onEvent(BilliardsModel.Event event) {
-                    if (event.kind() == BilliardsModel.Kind.SHOT) shot.set(true);
-                }
+            SimulationController.Listener listener = state -> {
+                physicsThread.set(Thread.currentThread().getName().equals("billiards-physics"));
+                if (state.moving()) {
+                    if (state.shots() == 1) {
+                        if (!controller.recordedShots().isEmpty()) visibleBeforeStop.set(true);
+                        started.countDown();
+                    }
+                } else if (state.shots() == 1) firstFinished.countDown();
+                else if (state.shots() == 2) secondFinished.countDown();
+                else if (state.shots() == 0) reset.countDown();
             };
             controller.subscribe(listener);
             controller.shoot(0, 0.56);
-            check(finished.await(6, TimeUnit.SECONDS), "Controller reports end in real time");
+            check(started.await(3, TimeUnit.SECONDS), "Controller reports beginning of shot");
+            check(firstFinished.await(6, TimeUnit.SECONDS), "Controller reports end in real time");
+            check(!visibleBeforeStop.get(), "In-progress shot is unavailable in history");
+            var first = controller.recordedShots().getFirst();
+            check(first.number() == 1, "Controller records a complete shot without a trends window");
+            trends = first.trends();
+            for (var metric : Trends.Metric.values()) {
+                var samples = trends.samples(metric);
+                check(samples.size() >= 17, "Controller records every graph parameter");
+                near(samples.getFirst().time(), 0, 1e-10, "Recording starts at time zero");
+            }
+            controller.setTrendIntervalMillis(200);
+            controller.shoot(0, 0.16);
+            check(secondFinished.await(4, TimeUnit.SECONDS), "Controller records the next shot");
+            var history = controller.recordedShots();
+            check(history.size() == 2 && history.getFirst() == first && history.getLast().number() == 2,
+                    "Completed shots remain independently available");
+            var secondSpeed = history.getLast().trends().samples(Trends.Metric.SPEED);
+            near(secondSpeed.getFirst().time(), 0, 1e-10, "Time is relative to each shot");
+            near(secondSpeed.get(1).time(), 0.2, 1e-10, "New sampling interval starts with the next shot");
+            near(secondSpeed.getLast().value(), 0, 1e-10, "Second shot includes final stop");
+            controller.reset();
+            check(reset.await(4, TimeUnit.SECONDS) && controller.recordedShots().isEmpty(), "New game clears history");
             controller.unsubscribe(listener);
             check(physicsThread.get(), "Callbacks run in the physics thread");
         }

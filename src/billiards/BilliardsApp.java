@@ -38,8 +38,10 @@ public final class BilliardsApp extends JFrame {
     private final JLabel stateLabel = StudioTheme.label("", 13, Font.BOLD, StudioTheme.MINT);
     private final JLabel status = StudioTheme.label("", 13, Font.PLAIN, StudioTheme.MUTED);
     private final JButton shoot = StudioTheme.button("Удар", true);
-    private final TablePanel table = new TablePanel(controller.latest(),
-            radians -> angle.setValue(Math.toDegrees(radians)));
+    private final TablePanel table = new TablePanel(controller.latest(), (radians, velocity) -> {
+        angle.setValue(Math.toDegrees(radians));
+        speed.setValue((int) Math.round(velocity * 10));
+    });
     private BilliardsModel.State shown = controller.latest();
 
     private BilliardsApp() {
@@ -59,11 +61,11 @@ public final class BilliardsApp extends JFrame {
         var trend = StudioTheme.button("Тренды", false);
         var events = StudioTheme.button("События", false);
         speed.addChangeListener(event -> updateSpeed());
-        angle.addChangeListener(event -> table.show(shown, currentAngle()));
+        angle.addChangeListener(event -> refreshAim());
         shoot.addActionListener(event -> {
             try {
                 angle.commitEdit();
-                controller.shoot(currentAngle(), speed.getValue() / 10.0);
+                controller.shoot(currentAngle(), shotSpeed());
             } catch (ParseException error) {
                 status.setText("Введите угол от −180 до 180°.");
             }
@@ -167,13 +169,18 @@ public final class BilliardsApp extends JFrame {
 
     private double currentAngle() { return Math.toRadians(((Number) angle.getValue()).doubleValue()); }
 
+    private double shotSpeed() { return speed.getValue() / 10.0; }
+
+    private void refreshAim() { table.show(shown, currentAngle(), shotSpeed()); }
+
     private void updateSpeed() {
-        speedLabel.setText(String.format(RUSSIAN, "%.1f м/с", speed.getValue() / 10.0));
+        speedLabel.setText(String.format(RUSSIAN, "%.1f м/с", shotSpeed()));
+        refreshAim();
     }
 
     private void display(BilliardsModel.State state) {
         shown = state;
-        table.show(state, currentAngle());
+        refreshAim();
         shots.setText(String.valueOf(state.shots()));
         score.setText(state.scored() + " / 15");
         time.setText(String.format(RUSSIAN, "%.2f с", state.time()));
@@ -184,7 +191,7 @@ public final class BilliardsApp extends JFrame {
         stateLabel.setForeground(state.moving() ? StudioTheme.GOLD : StudioTheme.MINT);
         stateLabel.setText(state.moving() ? "Шары движутся" : finished ? "Партия завершена" : "Готов к удару");
         status.setText(state.moving() ? "Следующий удар доступен после остановки."
-                : finished ? "Все прицельные шары забиты." : "Клик по столу задаёт направление. Enter выполняет удар.");
+                : finished ? "Все прицельные шары забиты." : "Зажмите ЛКМ. Вбок — поворот, назад — сильнее. Enter — удар.");
     }
 
     private void showEvents() {
