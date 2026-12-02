@@ -1,9 +1,9 @@
 package billiards;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -13,13 +13,14 @@ import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.text.ParseException;
@@ -30,12 +31,13 @@ public final class BilliardsApp extends JFrame {
     private final SimulationController controller = new SimulationController();
     private final JSpinner angle = new JSpinner(new SpinnerNumberModel(0.0, -180.0, 180.0, 1.0));
     private final JSlider speed = new JSlider(1, 45, 32);
-    private final JLabel speedLabel = new JLabel();
-    private final JLabel shots = new JLabel();
-    private final JLabel score = new JLabel();
-    private final JLabel time = new JLabel();
-    private final JLabel status = new JLabel();
-    private final JButton shoot = new JButton("Удар");
+    private final JLabel speedLabel = StudioTheme.label("", 23, Font.BOLD, StudioTheme.GOLD);
+    private final JLabel shots = StudioTheme.label("", 23, Font.BOLD, StudioTheme.TEXT);
+    private final JLabel score = StudioTheme.label("", 23, Font.BOLD, StudioTheme.TEXT);
+    private final JLabel time = StudioTheme.label("", 23, Font.BOLD, StudioTheme.TEXT);
+    private final JLabel stateLabel = StudioTheme.label("", 13, Font.BOLD, StudioTheme.MINT);
+    private final JLabel status = StudioTheme.label("", 13, Font.PLAIN, StudioTheme.MUTED);
+    private final JButton shoot = StudioTheme.button("Удар", true);
     private final TablePanel table = new TablePanel(controller.latest(),
             radians -> angle.setValue(Math.toDegrees(radians)));
     private BilliardsModel.State shown = controller.latest();
@@ -43,41 +45,19 @@ public final class BilliardsApp extends JFrame {
     private BilliardsApp() {
         super("Бильярд — цифровая модель");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        JPanel content = new JPanel(new BorderLayout(0, 9));
-        content.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
-        content.setBackground(new Color(0xecf2ee));
+        JPanel content = StudioTheme.panel(new BorderLayout(0, 16), StudioTheme.BACKGROUND);
+        content.setBorder(BorderFactory.createEmptyBorder(22, 24, 16, 24));
         setContentPane(content);
 
-        var heading = new JLabel("Бильярд");
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 28f));
-        heading.setForeground(new Color(0x163a30));
-        var counters = flow(FlowLayout.RIGHT);
-        counters.add(score);
-        counters.add(shots);
-        counters.add(time);
-        var top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        top.add(heading, BorderLayout.WEST);
-        top.add(counters, BorderLayout.EAST);
-        content.add(top, BorderLayout.NORTH);
-        content.add(table, BorderLayout.CENTER);
-
-        var controls = flow(FlowLayout.LEFT);
-        controls.add(new JLabel("Угол, °"));
+        content.add(header(), BorderLayout.NORTH);
         angle.setEditor(new JSpinner.NumberEditor(angle, "0.##"));
-        angle.setPreferredSize(new Dimension(75, 27));
-        controls.add(angle);
-        controls.add(speedLabel);
-        speed.setOpaque(false);
-        speed.setPreferredSize(new Dimension(135, 25));
-        controls.add(speed);
-        controls.add(shoot);
-        var reset = new JButton("Новая партия");
-        var trend = new JButton("Тренды");
-        var events = new JButton("События");
-        controls.add(reset);
-        controls.add(trend);
-        controls.add(events);
+        StudioTheme.spinner(angle);
+        StudioTheme.slider(speed);
+        angle.getAccessibleContext().setAccessibleName("Угол удара, градусы");
+        speed.getAccessibleContext().setAccessibleName("Скорость удара, м/с");
+        var reset = StudioTheme.button("Новая партия", false);
+        var trend = StudioTheme.button("Тренды", false);
+        var events = StudioTheme.button("События", false);
         speed.addChangeListener(event -> updateSpeed());
         angle.addChangeListener(event -> table.show(shown, currentAngle()));
         shoot.addActionListener(event -> {
@@ -94,13 +74,16 @@ public final class BilliardsApp extends JFrame {
         });
         trend.addActionListener(event -> new TrendWindow(this, controller).setVisible(true));
         events.addActionListener(event -> showEvents());
-        var bottom = new JPanel(new GridLayout(2, 1));
-        bottom.setOpaque(false);
-        bottom.add(controls);
-        var hintRow = flow(FlowLayout.LEFT);
-        hintRow.add(status);
-        bottom.add(hintRow);
-        content.add(bottom, BorderLayout.SOUTH);
+        var play = StudioTheme.panel(new BorderLayout(16, 0), StudioTheme.BACKGROUND);
+        play.add(table, BorderLayout.CENTER);
+        play.add(controls(reset, trend, events), BorderLayout.EAST);
+        content.add(play, BorderLayout.CENTER);
+
+        var footer = StudioTheme.panel(new BorderLayout(18, 0), StudioTheme.BACKGROUND);
+        footer.setBorder(BorderFactory.createEmptyBorder(2, 1, 0, 1));
+        footer.add(stateLabel, BorderLayout.WEST);
+        footer.add(status, BorderLayout.CENTER);
+        content.add(footer, BorderLayout.SOUTH);
         getRootPane().setDefaultButton(shoot);
 
         SimulationController.Listener listener = state -> SwingUtilities.invokeLater(() -> display(state));
@@ -115,34 +98,93 @@ public final class BilliardsApp extends JFrame {
         updateSpeed();
         display(shown);
         pack();
-        setMinimumSize(new Dimension(800, 470));
+        setMinimumSize(new Dimension(820, 540));
         setLocationRelativeTo(null);
     }
 
-    private static JPanel flow(int align) {
-        JPanel panel = new JPanel(new FlowLayout(align, 10, 2));
-        panel.setOpaque(false);
-        return panel;
+    private JPanel header() {
+        var title = StudioTheme.label("Бильярд", 42, Font.PLAIN, StudioTheme.TEXT);
+        title.setFont(new Font("Georgia", Font.PLAIN, 42));
+        var identity = StudioTheme.panel(new BorderLayout(), StudioTheme.BACKGROUND);
+        identity.add(title, BorderLayout.CENTER);
+        identity.add(StudioTheme.label("Цифровая модель", 13, Font.PLAIN, StudioTheme.MUTED), BorderLayout.SOUTH);
+        var dashboard = StudioTheme.panel(new GridLayout(1, 3, 10, 0), StudioTheme.BACKGROUND);
+        dashboard.add(stat("Забито", score));
+        dashboard.add(stat("Удары", shots));
+        dashboard.add(stat("Время", time));
+        var header = StudioTheme.panel(new BorderLayout(24, 0), StudioTheme.BACKGROUND);
+        header.add(identity, BorderLayout.WEST);
+        header.add(dashboard, BorderLayout.EAST);
+        return header;
+    }
+
+    private static JPanel stat(String caption, JLabel value) {
+        var tile = StudioTheme.panel(new BorderLayout(0, 2), StudioTheme.SURFACE);
+        tile.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(StudioTheme.BORDER),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+        tile.setPreferredSize(new Dimension(118, 63));
+        tile.add(StudioTheme.label(caption, 12, Font.PLAIN, StudioTheme.MUTED), BorderLayout.NORTH);
+        tile.add(value, BorderLayout.CENTER);
+        return tile;
+    }
+
+    private JPanel controls(JButton reset, JButton trend, JButton events) {
+        var rail = StudioTheme.panel(new GridBagLayout(), StudioTheme.SURFACE);
+        rail.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(StudioTheme.BORDER),
+                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
+        rail.setPreferredSize(new Dimension(246, 400));
+        var field = StudioTheme.panel(new BorderLayout(0, 6), StudioTheme.SURFACE);
+        field.add(StudioTheme.label("Угол удара, °", 13, Font.PLAIN, StudioTheme.MUTED), BorderLayout.NORTH);
+        field.add(angle, BorderLayout.CENTER);
+        var velocity = StudioTheme.panel(new BorderLayout(0, 2), StudioTheme.SURFACE);
+        velocity.add(StudioTheme.label("Начальная скорость", 13, Font.PLAIN, StudioTheme.MUTED), BorderLayout.NORTH);
+        velocity.add(speedLabel, BorderLayout.CENTER);
+        velocity.add(speed, BorderLayout.SOUTH);
+
+        var tools = StudioTheme.panel(new GridLayout(1, 2, 8, 0), StudioTheme.SURFACE);
+        tools.add(trend);
+        tools.add(events);
+        var constraints = new GridBagConstraints();
+        constraints.gridx = 0;
+        constraints.gridy = GridBagConstraints.RELATIVE;
+        constraints.weightx = 1;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.insets = new Insets(0, 0, 11, 0);
+        rail.add(StudioTheme.label("Настройка удара", 19, Font.BOLD, StudioTheme.TEXT), constraints);
+        rail.add(field, constraints);
+        rail.add(velocity, constraints);
+        rail.add(shoot, constraints);
+        var gap = new GridBagConstraints();
+        gap.gridx = 0;
+        gap.gridy = GridBagConstraints.RELATIVE;
+        gap.weighty = 1;
+        rail.add(Box.createVerticalGlue(), gap);
+        rail.add(reset, constraints);
+        constraints.insets = new Insets(0, 0, 0, 0);
+        rail.add(tools, constraints);
+        return rail;
     }
 
     private double currentAngle() { return Math.toRadians(((Number) angle.getValue()).doubleValue()); }
 
     private void updateSpeed() {
-        speedLabel.setText(String.format(RUSSIAN, "Скорость %.1f м/с", speed.getValue() / 10.0));
+        speedLabel.setText(String.format(RUSSIAN, "%.1f м/с", speed.getValue() / 10.0));
     }
 
     private void display(BilliardsModel.State state) {
         shown = state;
         table.show(state, currentAngle());
-        shots.setText("Удары  " + state.shots());
-        score.setText("Забито  " + state.scored() + " / 15");
-        time.setText(String.format(RUSSIAN, "Время  %.2f с", state.time()));
+        shots.setText(String.valueOf(state.shots()));
+        score.setText(state.scored() + " / 15");
+        time.setText(String.format(RUSSIAN, "%.2f с", state.time()));
         boolean finished = state.scored() == 15 && !state.moving();
         shoot.setEnabled(!state.moving() && !finished);
         angle.setEnabled(shoot.isEnabled());
         speed.setEnabled(shoot.isEnabled());
-        status.setText(state.moving() ? "Шары движутся."
-                : finished ? "Все прицельные шары забиты." : "Щёлкните по столу, чтобы прицелиться, или введите угол.");
+        stateLabel.setForeground(state.moving() ? StudioTheme.GOLD : StudioTheme.MINT);
+        stateLabel.setText(state.moving() ? "Шары движутся" : finished ? "Партия завершена" : "Готов к удару");
+        status.setText(state.moving() ? "Следующий удар доступен после остановки."
+                : finished ? "Все прицельные шары забиты." : "Клик по столу задаёт направление. Enter выполняет удар.");
     }
 
     private void showEvents() {
@@ -150,14 +192,25 @@ public final class BilliardsApp extends JFrame {
         window.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         var list = new DefaultListModel<String>();
         var view = new JList<>(list);
-        var contacts = new JCheckBox("Показывать столкновения шаров", true);
-        var clear = new JButton("Очистить");
+        view.setBackground(StudioTheme.SURFACE);
+        view.setForeground(StudioTheme.TEXT);
+        view.setSelectionBackground(StudioTheme.BORDER);
+        view.setSelectionForeground(StudioTheme.TEXT);
+        view.setFont(StudioTheme.MONO);
+        view.setFixedCellHeight(27);
+        var contacts = StudioTheme.checkBox("Показывать столкновения шаров", true);
+        var clear = StudioTheme.button("Очистить", false);
         clear.addActionListener(event -> list.clear());
-        var toolbar = flow(FlowLayout.LEFT);
+        var body = StudioTheme.panel(new BorderLayout(0, 8), StudioTheme.BACKGROUND);
+        body.setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
+        window.setContentPane(body);
+        var toolbar = StudioTheme.panel(new FlowLayout(FlowLayout.LEADING, 8, 2), StudioTheme.BACKGROUND);
         toolbar.add(contacts);
         toolbar.add(clear);
         window.add(toolbar, BorderLayout.NORTH);
-        window.add(new JScrollPane(view), BorderLayout.CENTER);
+        var log = new JScrollPane(view);
+        StudioTheme.scroll(log);
+        window.add(log, BorderLayout.CENTER);
         SimulationController.Listener listener = new SimulationController.Listener() {
             @Override
             public void onState(BilliardsModel.State state) {}
@@ -197,13 +250,6 @@ public final class BilliardsApp extends JFrame {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            try {
-                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-            } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ignored) {
-                // Swing's default look and feel is available on every supported JDK.
-            }
-            new BilliardsApp().setVisible(true);
-        });
+        SwingUtilities.invokeLater(() -> new BilliardsApp().setVisible(true));
     }
 }

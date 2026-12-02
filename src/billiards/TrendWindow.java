@@ -2,8 +2,6 @@ package billiards;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -15,9 +13,9 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -39,16 +37,24 @@ final class TrendWindow extends JFrame {
     private final JPanel chartList = new JPanel();
     private final JSpinner interval = new JSpinner(new SpinnerNumberModel(100, 20, 5000, 20));
     private final JSpinner period = new JSpinner(new SpinnerNumberModel(5, 1, 3600, 1));
-    private final JLabel source = new JLabel("Данные модели");
+    private final JLabel source = StudioTheme.label("Текущая партия", 13, Font.PLAIN, StudioTheme.MUTED);
     private BilliardsModel.State previous;
 
     TrendWindow(JFrame parent, SimulationController controller) {
         super("Тренды модели");
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        var north = new JPanel(new BorderLayout());
-        var metrics = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        var body = StudioTheme.panel(new BorderLayout(0, 12), StudioTheme.BACKGROUND);
+        body.setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
+        setContentPane(body);
+        var north = StudioTheme.panel(new BorderLayout(0, 5), StudioTheme.BACKGROUND);
+        var heading = StudioTheme.panel(new BorderLayout(), StudioTheme.BACKGROUND);
+        heading.add(StudioTheme.label("Тренды модели", 26, Font.BOLD, StudioTheme.TEXT), BorderLayout.WEST);
+        source.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 7));
+        heading.add(source, BorderLayout.EAST);
+        north.add(heading, BorderLayout.NORTH);
+        var metrics = StudioTheme.panel(new FlowLayout(FlowLayout.LEADING, 9, 3), StudioTheme.SURFACE);
         for (var metric : Trends.Metric.values()) {
-            var checkbox = new JCheckBox(metric.title, selected.contains(metric));
+            var checkbox = StudioTheme.checkBox(metric.title, selected.contains(metric));
             charts.put(metric, new Chart(metric));
             metrics.add(checkbox);
             checkbox.addActionListener(event -> {
@@ -57,41 +63,44 @@ final class TrendWindow extends JFrame {
                 refreshCharts();
             });
         }
-        var settings = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        settings.add(new JLabel("Опрос, мс"));
+        var settings = StudioTheme.panel(new FlowLayout(FlowLayout.LEADING, 8, 2), StudioTheme.BACKGROUND);
+        StudioTheme.spinner(interval);
+        StudioTheme.spinner(period);
+        settings.add(toolbarLabel("Опрос, мс"));
         settings.add(interval);
-        settings.add(new JLabel("Период, с"));
+        settings.add(toolbarLabel("Период, с"));
         settings.add(period);
         period.addChangeListener(event -> chartList.repaint());
-        var files = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        var save = new JButton("Сохранить…");
-        var load = new JButton("Открыть…");
-        var resume = new JButton("Данные модели");
+        var files = StudioTheme.panel(new FlowLayout(FlowLayout.TRAILING, 8, 2), StudioTheme.BACKGROUND);
+        var save = StudioTheme.button("Сохранить…", false);
+        var load = StudioTheme.button("Открыть…", false);
+        var resume = StudioTheme.button("Данные модели", false);
         files.add(save);
         files.add(load);
         files.add(resume);
-        files.add(source);
         save.addActionListener(event -> chooseFile(true));
         load.addActionListener(event -> chooseFile(false));
         resume.addActionListener(event -> {
             displayed = live;
-            source.setText("Данные модели");
+            source.setText("Текущая партия");
             source.setToolTipText(null);
             chartList.repaint();
         });
 
-        north.add(metrics, BorderLayout.NORTH);
-        north.add(settings, BorderLayout.CENTER);
-        north.add(files, BorderLayout.SOUTH);
+        north.add(metrics, BorderLayout.CENTER);
+        var tools = StudioTheme.panel(new BorderLayout(), StudioTheme.BACKGROUND);
+        tools.add(settings, BorderLayout.WEST);
+        tools.add(files, BorderLayout.EAST);
+        north.add(tools, BorderLayout.SOUTH);
         add(north, BorderLayout.NORTH);
         chartList.setLayout(new BoxLayout(chartList, BoxLayout.Y_AXIS));
-        chartList.setBackground(Color.WHITE);
+        chartList.setBackground(StudioTheme.SURFACE);
         var scroll = new JScrollPane(chartList);
-        scroll.getVerticalScrollBar().setUnitIncrement(20);
+        StudioTheme.scroll(scroll);
         add(scroll, BorderLayout.CENTER);
         refreshCharts();
-        setSize(790, 570);
-        setMinimumSize(new Dimension(750, 380));
+        setSize(900, 560);
+        setMinimumSize(new Dimension(820, 390));
         setLocationRelativeTo(parent);
 
         SimulationController.Listener listener = state -> SwingUtilities.invokeLater(() -> {
@@ -103,6 +112,12 @@ final class TrendWindow extends JFrame {
             @Override
             public void windowClosed(WindowEvent event) { controller.unsubscribe(listener); }
         });
+    }
+
+    private static JLabel toolbarLabel(String text) {
+        var label = StudioTheme.label(text, 13, Font.PLAIN, StudioTheme.MUTED);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+        return label;
     }
 
     private void record(BilliardsModel.State state) {
@@ -118,6 +133,11 @@ final class TrendWindow extends JFrame {
     private void refreshCharts() {
         chartList.removeAll();
         for (var metric : selected) chartList.add(charts.get(metric));
+        if (selected.isEmpty()) {
+            var hint = StudioTheme.label("Выберите параметры для графиков.", 14, Font.PLAIN, StudioTheme.MUTED);
+            hint.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+            chartList.add(hint);
+        }
         chartList.revalidate();
         chartList.repaint();
     }
@@ -153,10 +173,10 @@ final class TrendWindow extends JFrame {
 
         Chart(Trends.Metric metric) {
             this.metric = metric;
-            setBackground(Color.WHITE);
-            setPreferredSize(new Dimension(640, 175));
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 175));
-            setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0xe4eae7)));
+            setBackground(StudioTheme.SURFACE);
+            setPreferredSize(new Dimension(640, 178));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 178));
+            setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, StudioTheme.BORDER));
         }
 
         @Override
@@ -164,11 +184,15 @@ final class TrendWindow extends JFrame {
             super.paintComponent(graphics);
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(new Color(0x17352e));
-            g.drawString(metric.title + ", " + metric.unit, 16, 20);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setFont(StudioTheme.BODY.deriveFont(Font.BOLD));
+            g.setColor(StudioTheme.TEXT);
+            g.drawString(metric.title + ", " + metric.unit, 16, 23);
+            g.setFont(StudioTheme.MONO);
             List<Trends.Sample> samples = displayed.samples(metric);
             if (samples.isEmpty()) {
-                g.drawString("Нет записанных значений", 16, 45);
+                g.setColor(StudioTheme.MUTED);
+                g.drawString("Нет записанных значений", 16, 49);
                 g.dispose();
                 return;
             }
@@ -192,15 +216,15 @@ final class TrendWindow extends JFrame {
             int height = Math.max(1, getHeight() - top - 28);
             for (int i = 0; i <= 4; i++) {
                 int y = top + i * height / 4;
-                g.setColor(new Color(0xe4eae7));
+                g.setColor(StudioTheme.BORDER);
                 g.drawLine(left, y, left + width, y);
-                g.setColor(new Color(0x455a52));
+                g.setColor(StudioTheme.MUTED);
                 g.drawString(String.format(Locale.ROOT, "%.2f", maximum * (4 - i) / 4), 14, y + 4);
                 int x = left + i * width / 4;
                 g.drawString(String.format(Locale.ROOT, "%.1f", start + span * i / 4), x - 9, top + height + 17);
             }
             g.drawString("с", left + width + 23, top + height + 17);
-            g.setColor(new Color(0x137e62));
+            g.setColor(metric == Trends.Metric.ENERGY ? StudioTheme.GOLD : StudioTheme.MINT);
             g.setStroke(new java.awt.BasicStroke(2f));
             g.clipRect(left - 2, top - 2, width + 4, height + 4);
             Trends.Sample previous = null;

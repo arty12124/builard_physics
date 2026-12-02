@@ -8,11 +8,13 @@ import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.function.DoubleConsumer;
 
@@ -30,8 +32,9 @@ final class TablePanel extends JPanel {
     TablePanel(BilliardsModel.State state, DoubleConsumer aim) {
         this.state = state;
         this.aim = aim;
-        setBackground(new Color(0x111b1a));
-        setPreferredSize(new Dimension(800, 410));
+        setBackground(new Color(0x14211b));
+        setBorder(javax.swing.BorderFactory.createLineBorder(StudioTheme.BORDER));
+        setPreferredSize(new Dimension(801, 428));
         setMinimumSize(new Dimension(360, 200));
         addMouseListener(new MouseAdapter() {
             @Override
@@ -71,18 +74,32 @@ final class TablePanel extends JPanel {
         double height = BilliardsModel.HEIGHT;
         g.translate((getWidth() - width * scale) / 2, (getHeight() - height * scale) / 2);
         g.scale(scale, scale);
-        g.setPaint(new GradientPaint(0, 0, new Color(0x774f33), 0, (float) height, new Color(0x39271e)));
-        g.fill(new RoundRectangle2D.Double(-0.115, -0.115, width + 0.23, height + 0.23, 0.19, 0.19));
-        g.setColor(new Color(0x173f35));
+        g.setColor(new Color(0x0d1510));
+        g.fill(new RoundRectangle2D.Double(-0.126, -0.104, width + 0.252, height + 0.255, 0.21, 0.21));
+        g.setPaint(new GradientPaint(0, -0.11f, new Color(0x956849), (float) width, (float) height, new Color(0x4c3426)));
+        var wood = new RoundRectangle2D.Double(-0.115, -0.115, width + 0.23, height + 0.23, 0.19, 0.19);
+        g.fill(wood);
+        g.setStroke(new BasicStroke(0.004f));
+        g.setColor(new Color(0xb78f61));
+        g.draw(new RoundRectangle2D.Double(-0.107, -0.107, width + 0.214, height + 0.214, 0.18, 0.18));
+        g.setColor(new Color(0x174431));
         g.fill(new RoundRectangle2D.Double(-0.050, -0.050, width + 0.10, height + 0.10, 0.09, 0.09));
-        g.setPaint(new GradientPaint(0, 0, new Color(0x27795e), (float) width, (float) height, new Color(0x145646)));
-        g.fill(new RoundRectangle2D.Double(0, 0, width, height, 0.035, 0.035));
+        var felt = new RoundRectangle2D.Double(0, 0, width, height, 0.035, 0.035);
+        g.setPaint(new RadialGradientPaint((float) (width * .44), (float) (height * .38), 1.65f,
+                new float[]{0f, .68f, 1f}, new Color[]{new Color(0x307354), new Color(0x246249), new Color(0x1d513d)}));
+        g.fill(felt);
+        g.setColor(new Color(0x164431));
+        g.draw(felt);
+        g.setColor(new Color(255, 237, 191, 55));
+        g.fill(circle(width / 4, height / 2, 0.005));
+        g.fill(circle(width * .68, height / 2, 0.005));
         drawMarkers(g, width, height);
 
         for (var pocket : BilliardsModel.POCKETS) {
-            g.setColor(new Color(0x082921));
+            g.setColor(new Color(0x24352a));
             g.fill(circle(pocket.x(), pocket.y(), BilliardsModel.POCKET_RADIUS + 0.011));
-            g.setColor(new Color(0x0a1413));
+            g.setPaint(new GradientPaint((float) pocket.x(), (float) (pocket.y() - 0.04), new Color(0x080e0b),
+                    (float) pocket.x(), (float) (pocket.y() + 0.07), new Color(0x1b2b21)));
             g.fill(circle(pocket.x(), pocket.y(), BilliardsModel.POCKET_RADIUS));
         }
         var cue = state.cue();
@@ -115,7 +132,7 @@ final class TablePanel extends JPanel {
         aimGraphics.setColor(new Color(0xe9f4df));
         aimGraphics.setStroke(new BasicStroke(0.005f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
                 1, new float[]{0.020f, 0.018f}, 0));
-        aimGraphics.draw(new Line2D.Double(0.045, 0, 0.55, 0));
+        aimGraphics.draw(new Line2D.Double(0.045, 0, 0.78, 0));
         aimGraphics.setColor(new Color(0xdfba88));
         aimGraphics.setStroke(new BasicStroke(0.012f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         aimGraphics.draw(new Line2D.Double(-0.31, 0, -0.042, 0));
@@ -130,9 +147,21 @@ final class TablePanel extends JPanel {
         Color color = BALL_COLORS[number <= 8 ? number : number - 8];
         g.setColor(new Color(0, 0, 0, 75));
         g.fill(circle(x + 0.006, y + 0.009, r));
+        var sphere = circle(x, y, r);
         g.setPaint(new GradientPaint((float) (x - r), (float) (y - r), color.brighter(),
                 (float) (x + r), (float) (y + r), color.darker()));
-        g.fill(circle(x, y, r));
+        g.fill(sphere);
+        if (number > 8) {
+            Graphics2D stripe = (Graphics2D) g.create();
+            stripe.clip(sphere);
+            stripe.setColor(new Color(0xfff0d7));
+            stripe.fill(new Rectangle2D.Double(x - r, y - r, 2 * r, r * 0.48));
+            stripe.setColor(new Color(0xe4d5ba));
+            stripe.fill(new Rectangle2D.Double(x - r, y + r * 0.52, 2 * r, r * 0.48));
+            stripe.dispose();
+        }
+        g.setColor(new Color(255, 255, 240, 115));
+        g.fill(circle(x - r * .34, y - r * .42, r * .17));
         if (number == 0 || scale * r < 6) return;
         g.setColor(new Color(0xfff9e8));
         g.fill(circle(x, y, r * 0.55));
