@@ -35,6 +35,7 @@ final class TablePanel extends JPanel {
     private BufferedImage board;
     private long animationStart = System.nanoTime();
     private final Timer tableMotionTimer = new Timer(34, event -> repaint());
+    private final ShotFeedback feedback = new ShotFeedback(this::repaint);
     private CueImpact impact;
     private final Timer impactTimer = new Timer(16, event -> animateImpact());
     private final DoubleConsumer aim;
@@ -68,7 +69,10 @@ final class TablePanel extends JPanel {
         addMouseListener(pointer);
         addMouseMotionListener(pointer);
         addHierarchyListener(event -> {
-            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) updateTableMotion();
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
+                updateTableMotion();
+                if (!isShowing()) feedback.clear();
+            }
         });
     }
 
@@ -103,6 +107,10 @@ final class TablePanel extends JPanel {
         repaint();
     }
 
+    void showShotEvent(BilliardsModel.Event event) { feedback.accept(event, isShowing()); }
+
+    void setShotFeedbackEnabled(boolean enabled) { feedback.setEnabled(enabled); }
+
     private void updateTableMotion() {
         if (tableSkin != TableSkin.CLASSIC && isShowing()) tableMotionTimer.start();
         else tableMotionTimer.stop();
@@ -121,6 +129,7 @@ final class TablePanel extends JPanel {
     @Override
     public void removeNotify() {
         clearImpact();
+        feedback.clear();
         tableMotionTimer.stop();
         super.removeNotify();
     }
@@ -182,6 +191,7 @@ final class TablePanel extends JPanel {
             if (!ball.pocketed()) drawBall(g, ball, scale);
         }
         g.dispose();
+        feedback.paint((Graphics2D) graphics, getWidth(), getHeight());
     }
 
     private void drawBoard(Graphics2D g, double scale) {

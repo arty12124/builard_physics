@@ -4,11 +4,13 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
@@ -29,9 +31,11 @@ import java.awt.event.WindowEvent;
 import java.awt.event.KeyEvent;
 import java.text.ParseException;
 import java.util.Locale;
+import java.util.prefs.Preferences;
 
 public final class BilliardsApp extends JFrame {
     private static final Locale RUSSIAN = Locale.forLanguageTag("ru-RU");
+    private static final String SHOT_FEEDBACK = "showShotFeedback";
     private final SimulationController controller = new SimulationController();
     private final JSpinner angle = new JSpinner(new SpinnerNumberModel(0.0, -180.0, 180.0, 1.0));
     private final JSlider speed = new JSlider(JSlider.VERTICAL, 1, 45, 32);
@@ -94,12 +98,26 @@ public final class BilliardsApp extends JFrame {
         footer.setBorder(BorderFactory.createEmptyBorder(2, 1, 0, 1));
         footer.add(stateLabel, BorderLayout.WEST);
         footer.add(status, BorderLayout.CENTER);
+        footer.add(settingsButton(), BorderLayout.EAST);
         content.add(footer, BorderLayout.SOUTH);
         getRootPane().setDefaultButton(shoot);
         getRootPane().registerKeyboardAction(event -> closeGallery(), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
 
-        SimulationController.Listener listener = state -> SwingUtilities.invokeLater(() -> display(state));
+        var listener = new SimulationController.Listener() {
+            @Override
+            public void onState(BilliardsModel.State state) {
+                SwingUtilities.invokeLater(() -> display(state));
+            }
+
+            @Override
+            public void onEvent(BilliardsModel.Event event) {
+                switch (event.kind()) {
+                    case SHOT, POCKET, STOPPED, RESET -> SwingUtilities.invokeLater(() -> table.showShotEvent(event));
+                    default -> { }
+                }
+            }
+        };
         controller.subscribe(listener);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -113,6 +131,45 @@ public final class BilliardsApp extends JFrame {
         pack();
         setMinimumSize(new Dimension(820, 602));
         setLocationRelativeTo(null);
+    }
+
+    private JButton settingsButton() {
+        var showResult = new JCheckBoxMenuItem("Показывать результаты ударов", readShotFeedbackSetting());
+        showResult.setFont(StudioTheme.BODY);
+        showResult.setForeground(StudioTheme.TEXT);
+        showResult.setBackground(StudioTheme.SURFACE);
+        table.setShotFeedbackEnabled(showResult.isSelected());
+        showResult.addActionListener(event -> {
+            table.setShotFeedbackEnabled(showResult.isSelected());
+            saveShotFeedbackSetting(showResult.isSelected());
+        });
+        var menu = new JPopupMenu();
+        menu.setBackground(StudioTheme.SURFACE);
+        menu.setBorder(BorderFactory.createLineBorder(StudioTheme.BORDER));
+        menu.add(showResult);
+        var button = StudioTheme.button("Настройки", false);
+        button.setBorder(BorderFactory.createEmptyBorder(4, 11, 4, 11));
+        button.addActionListener(event -> {
+            var size = menu.getPreferredSize();
+            menu.show(button, button.getWidth() - size.width, -size.height - 4);
+        });
+        return button;
+    }
+
+    private static boolean readShotFeedbackSetting() {
+        try {
+            return Preferences.userNodeForPackage(BilliardsApp.class).getBoolean(SHOT_FEEDBACK, true);
+        } catch (SecurityException unavailable) {
+            return true;
+        }
+    }
+
+    private static void saveShotFeedbackSetting(boolean enabled) {
+        try {
+            Preferences.userNodeForPackage(BilliardsApp.class).putBoolean(SHOT_FEEDBACK, enabled);
+        } catch (SecurityException unavailable) {
+            // The in-memory setting still applies when Windows blocks preferences.
+        }
     }
 
     private JPanel header() {
@@ -262,7 +319,7 @@ public final class BilliardsApp extends JFrame {
         stateLabel.setText(state.moving() ? "Шары движутся" : finished ? "Партия завершена" : "Готов к удару");
         status.setText(gallery != null ? "Выберите оформление или вернитесь к игре."
                 : state.moving() ? "Следующий удар доступен после остановки."
-                : finished ? "Все прицельные шары забиты." : "Перетаскивайте кий для прицела. Белый пунктир — биток, мятная линия — прицельный шар.");
+                : finished ? "Все прицельные шары забиты." : "ЛКМ — прицел. Белый пунктир — биток, мятная линия — прицельный шар.");
     }
 
     private void showEvents() {
