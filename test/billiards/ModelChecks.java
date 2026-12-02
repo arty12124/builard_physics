@@ -1,0 +1,190 @@
+package billiards;
+
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public final class ModelChecks {
+    public static void main(String[] args) throws Exception {
+        friction();
+        collision();
+        cushion();
+        pockets();
+        rack();
+        worker(args.length == 0 ? null : Path.of(args[0]));
+        System.out.println("PASS: 6 groups of model checks.");
+    }
+
+    private static void friction() {
+        var model = new BilliardsModel();
+        model.reset(List.of(ball(0, 0.5, 0.5)));
+        check(model.shoot(0, 0.32), "Friction test shot");
+        check(!model.shoot(0, 1), "Cannot shoot while moving");
+        for (int i = 0; i < 120; i++) model.step();
+        near(model.snapshot().cue().speed(), 0.160, 1e-10, "Speed after 0.5 s");
+        for (int i = 0; i < 121; i++) model.step();
+        near(model.snapshot().cue().x(), 0.66, 1e-10, "Final position");
+        check(!model.snapshot().moving(), "Friction stops the cue");
+        System.out.println("PASS friction: v(0.5 s) = 0.160 m/s, stopping distance = 0.160 m.");
+    }
+
+    private static void collision() {
+        var model = new BilliardsModel();
+        model.reset(List.of(ball(0, 0.5, 0.6), ball(1, 0.560, 0.6)));
+        check(model.shoot(0, 1.2), "Collision test shot");
+        check(has(model.step(), BilliardsModel.Kind.BALL_CONTACT), "Head-on contact event");
+        var states = model.snapshot().balls();
+        near(states.get(0).speed(), 0, 1e-10, "Cue transfers its velocity");
+        double incoming = 1.2 - BilliardsModel.DECELERATION * BilliardsModel.STEP;
+        near(states.get(1).vx(), incoming, 1e-10, "Target speed after impact");
+
+        model.reset(List.of(ball(0, 0.5, 0.6), ball(1, 0.550, 0.632)));
+        model.shoot(0, 1.2);
+        check(has(model.step(), BilliardsModel.Kind.BALL_CONTACT), "Oblique contact event");
+        states = model.snapshot().balls();
+        near(states.get(0).vx() + states.get(1).vx(), incoming, 1e-10, "Momentum along x / m");
+        near(states.get(0).vy() + states.get(1).vy(), 0, 1e-10, "Momentum along y / m");
+        near(model.snapshot().energy(), BilliardsModel.MASS * incoming * incoming / 2,
+                1e-10, "Energy after oblique impact");
+        check(states.get(1).vy() > 0, "Impact direction follows contact geometry");
+        System.out.println("PASS collision: head-on transfer and oblique conservation of momentum and energy.");
+    }
+
+    private static void cushion() {
+        var model = new BilliardsModel();
+        model.reset(List.of(ball(0, 0.031, 0.49)));
+        model.shoot(Math.PI * 3 / 4, 1.5);
+        check(has(model.step(), BilliardsModel.Kind.CUSHION), "Cushion event");
+        double expected = (1.5 - BilliardsModel.DECELERATION * BilliardsModel.STEP) / Math.sqrt(2);
+        near(model.snapshot().cue().vx(), expected, 1e-10, "Reflected normal component");
+        near(model.snapshot().cue().vy(), expected, 1e-10, "Preserved tangential component");
+        near(model.snapshot().cue().x(), BilliardsModel.RADIUS, 1e-10, "Ball stays inside");
+        System.out.println("PASS cushion: normal component reverses, tangential component is retained.");
+    }
+
+    private static void pockets() {
+        var model = new BilliardsModel();
+        model.reset(List.of(ball(0, 0.8, 0.5),
+                new BilliardsModel.BallView(1, BilliardsModel.WIDTH / 2, 0.072, 0, -1, false)));
+        check(has(model.step(), BilliardsModel.Kind.POCKET), "Middle pocket event");
+        check(model.snapshot().scored() == 1 && model.snapshot().balls().get(1).pocketed(), "Score increments");
+        model.reset(List.of(ball(0, 0.052, 0.052)));
+        model.shoot(-3 * Math.PI / 4, 1.2);
+        var events = model.step();
+        check(has(events, BilliardsModel.Kind.POCKET), "Corner pocket event");
+        check(has(events, BilliardsModel.Kind.CUE_RETURNED), "Cue return event");
+        check(!model.snapshot().cue().pocketed() && model.snapshot().scored() == 0, "Cue return and scoring");
+        System.out.println("PASS pockets: target scores in centre pocket, cue returns after corner pocket.");
+    }
+
+    private static void rack() {
+        var model = new BilliardsModel();
+        var balls = model.snapshot().balls();
+        check(balls.size() == 16, "Starting ball count");
+        for (int i = 0; i < balls.size(); i++) {
+            for (int j = i + 1; j < balls.size(); j++) {
+                check(Math.hypot(balls.get(i).x() - balls.get(j).x(), balls.get(i).y() - balls.get(j).y())
+                        >= 2 * BilliardsModel.RADIUS, "Rack overlaps");
+            }
+        }
+        check(!model.shoot(Double.NaN, 1) && !model.shoot(0, 4.6), "Invalid shot");
+        model.shoot(0, BilliardsModel.MAX_SPEED);
+        int contacts = 0;
+        int limit = 3500;
+        while (model.snapshot().moving() && limit-- > 0) {
+            contacts += (int) model.step().stream()
+                    .filter(event -> event.kind() == BilliardsModel.Kind.BALL_CONTACT).count();
+        }
+        check(limit > 0 && contacts > 10, "Break produces contacts and reaches rest");
+        System.out.println("PASS rack: 16 balls, " + contacts + " contacts during the maximum-speed break.");
+    }
+
+    private static void worker(Path csv) throws Exception {
+        var finished = new CountDownLatch(1);
+        var shot = new AtomicBoolean();
+        var physicsThread = new AtomicBoolean();
+        var trends = new Trends();
+        var metrics = EnumSet.of(Trends.Metric.SPEED, Trends.Metric.X);
+        try (var controller = new SimulationController()) {
+            var listener = new SimulationController.Listener() {
+                @Override
+                public void onState(BilliardsModel.State state) {
+                    physicsThread.set(Thread.currentThread().getName().equals("billiards-physics"));
+                    trends.sample(state, metrics, 0.1, !state.moving());
+                    if (shot.get() && !state.moving()) finished.countDown();
+                }
+
+                @Override
+                public void onEvent(BilliardsModel.Event event) {
+                    if (event.kind() == BilliardsModel.Kind.SHOT) shot.set(true);
+                }
+            };
+            controller.subscribe(listener);
+            controller.shoot(0, 0.56);
+            check(finished.await(6, TimeUnit.SECONDS), "Controller reports end in real time");
+            controller.unsubscribe(listener);
+            check(physicsThread.get(), "Callbacks run in the physics thread");
+        }
+        var speed = trends.samples(Trends.Metric.SPEED);
+        var x = trends.samples(Trends.Metric.X);
+        check(speed.size() >= 17 && speed.size() == x.size(), "Periodic samples captured");
+        near(speed.getFirst().value(), 0.56, 1e-10, "Initial speed sample");
+        near(speed.getLast().value(), 0, 1e-10, "Final speed sample");
+        near(speed.getLast().time(), 1.75, BilliardsModel.STEP + 1e-10, "Time to stop");
+        near(x.getLast().value() - x.getFirst().value(), 0.49, 1e-10, "Distance to stop");
+        for (var point : speed) {
+            near(point.value(), Math.max(0, 0.56 - 0.32 * point.time()), 1e-10, "Expected speed trend");
+        }
+        Path file = Files.createTempFile("billiards-check", ".bil");
+        try {
+            trends.save(file);
+            var loaded = Trends.load(file);
+            check(loaded.samples(Trends.Metric.SPEED).equals(speed), "Speed series round trip");
+            check(loaded.samples(Trends.Metric.X).equals(x), "Position series round trip");
+            Files.write(file, new byte[]{1, 2, 3});
+            boolean rejected = false;
+            try {
+                Trends.load(file);
+            } catch (java.io.IOException expected) {
+                rejected = true;
+            }
+            check(rejected, "Corrupted file rejection");
+        } finally {
+            Files.deleteIfExists(file);
+        }
+        if (csv != null) {
+            try (var out = new PrintWriter(Files.newBufferedWriter(csv, StandardCharsets.UTF_8))) {
+                out.println("time_s,speed_m_s,x_m");
+                for (int i = 0; i < speed.size(); i++) {
+                    out.printf(Locale.ROOT, "%.9f,%.9f,%.9f%n", speed.get(i).time(), speed.get(i).value(), x.get(i).value());
+                }
+            }
+        }
+        System.out.printf(Locale.ROOT,
+                "PASS controller/trends: %d samples, stop at %.4f s, distance 0.490 m, binary round trip.%n",
+                speed.size(), speed.getLast().time());
+    }
+
+    private static BilliardsModel.BallView ball(int number, double x, double y) {
+        return new BilliardsModel.BallView(number, x, y, 0, 0, false);
+    }
+
+    private static boolean has(List<BilliardsModel.Event> events, BilliardsModel.Kind kind) {
+        return events.stream().anyMatch(event -> event.kind() == kind);
+    }
+
+    private static void near(double actual, double expected, double tolerance, String message) {
+        check(Math.abs(actual - expected) <= tolerance, message + " (expected " + expected + ", got " + actual + ")");
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+}

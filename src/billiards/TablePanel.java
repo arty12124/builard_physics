@@ -1,0 +1,151 @@
+package billiards;
+
+import javax.swing.JPanel;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
+import java.awt.geom.RoundRectangle2D;
+import java.util.function.DoubleConsumer;
+
+final class TablePanel extends JPanel {
+    private static final Color[] BALL_COLORS = {
+            new Color(0xf7f4e7), new Color(0xf0bf38), new Color(0x477bd3), new Color(0xd75043),
+            new Color(0x9e6fbb), new Color(0xee8a40), new Color(0x55a888), new Color(0x954842),
+            new Color(0x20292a)
+    };
+
+    private BilliardsModel.State state;
+    private double angle;
+    private final DoubleConsumer aim;
+
+    TablePanel(BilliardsModel.State state, DoubleConsumer aim) {
+        this.state = state;
+        this.aim = aim;
+        setBackground(new Color(0x111b1a));
+        setPreferredSize(new Dimension(800, 410));
+        setMinimumSize(new Dimension(360, 200));
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent event) {
+                if (event.getButton() == MouseEvent.BUTTON1 && !TablePanel.this.state.moving()) {
+                    aimAt(event);
+                }
+            }
+        });
+    }
+
+    void show(BilliardsModel.State next, double radians) {
+        state = next;
+        angle = radians;
+        repaint();
+    }
+
+    private double scale() {
+        return Math.max(1, Math.min((getWidth() - 32) / 2.78, (getHeight() - 24) / 1.51));
+    }
+
+    private void aimAt(MouseEvent event) {
+        double scale = scale();
+        var cue = state.cue();
+        double dx = (event.getX() - getWidth() / 2.0) / scale + BilliardsModel.WIDTH / 2 - cue.x();
+        double dy = (event.getY() - getHeight() / 2.0) / scale + BilliardsModel.HEIGHT / 2 - cue.y();
+        if (Math.hypot(dx, dy) > BilliardsModel.RADIUS) aim.accept(Math.atan2(dy, dx));
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        double scale = scale();
+        double width = BilliardsModel.WIDTH;
+        double height = BilliardsModel.HEIGHT;
+        g.translate((getWidth() - width * scale) / 2, (getHeight() - height * scale) / 2);
+        g.scale(scale, scale);
+        g.setPaint(new GradientPaint(0, 0, new Color(0x774f33), 0, (float) height, new Color(0x39271e)));
+        g.fill(new RoundRectangle2D.Double(-0.115, -0.115, width + 0.23, height + 0.23, 0.19, 0.19));
+        g.setColor(new Color(0x173f35));
+        g.fill(new RoundRectangle2D.Double(-0.050, -0.050, width + 0.10, height + 0.10, 0.09, 0.09));
+        g.setPaint(new GradientPaint(0, 0, new Color(0x27795e), (float) width, (float) height, new Color(0x145646)));
+        g.fill(new RoundRectangle2D.Double(0, 0, width, height, 0.035, 0.035));
+        drawMarkers(g, width, height);
+
+        for (var pocket : BilliardsModel.POCKETS) {
+            g.setColor(new Color(0x082921));
+            g.fill(circle(pocket.x(), pocket.y(), BilliardsModel.POCKET_RADIUS + 0.011));
+            g.setColor(new Color(0x0a1413));
+            g.fill(circle(pocket.x(), pocket.y(), BilliardsModel.POCKET_RADIUS));
+        }
+        var cue = state.cue();
+        if (!state.moving() && !cue.pocketed() && state.scored() < 15) drawAim(g, cue);
+        for (var ball : state.balls()) {
+            if (!ball.pocketed()) drawBall(g, ball, scale);
+        }
+        g.dispose();
+    }
+
+    private static void drawMarkers(Graphics2D g, double width, double height) {
+        g.setColor(new Color(0xc3a478));
+        for (int i = 1; i < 8; i++) {
+            if (i != 4) {
+                g.fill(circle(width * i / 8, -0.082, 0.008));
+                g.fill(circle(width * i / 8, height + 0.082, 0.008));
+            }
+        }
+        for (int i = 1; i < 4; i++) {
+            g.fill(circle(-0.082, height * i / 4, 0.008));
+            g.fill(circle(width + 0.082, height * i / 4, 0.008));
+        }
+    }
+
+    private void drawAim(Graphics2D g, BilliardsModel.BallView cue) {
+        Graphics2D aimGraphics = (Graphics2D) g.create();
+        aimGraphics.clip(new RoundRectangle2D.Double(0, 0, BilliardsModel.WIDTH, BilliardsModel.HEIGHT, 0, 0));
+        aimGraphics.translate(cue.x(), cue.y());
+        aimGraphics.rotate(angle);
+        aimGraphics.setColor(new Color(0xe9f4df));
+        aimGraphics.setStroke(new BasicStroke(0.005f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
+                1, new float[]{0.020f, 0.018f}, 0));
+        aimGraphics.draw(new Line2D.Double(0.045, 0, 0.55, 0));
+        aimGraphics.setColor(new Color(0xdfba88));
+        aimGraphics.setStroke(new BasicStroke(0.012f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        aimGraphics.draw(new Line2D.Double(-0.31, 0, -0.042, 0));
+        aimGraphics.dispose();
+    }
+
+    private static void drawBall(Graphics2D g, BilliardsModel.BallView ball, double scale) {
+        double r = BilliardsModel.RADIUS;
+        double x = ball.x();
+        double y = ball.y();
+        int number = ball.number();
+        Color color = BALL_COLORS[number <= 8 ? number : number - 8];
+        g.setColor(new Color(0, 0, 0, 75));
+        g.fill(circle(x + 0.006, y + 0.009, r));
+        g.setPaint(new GradientPaint((float) (x - r), (float) (y - r), color.brighter(),
+                (float) (x + r), (float) (y + r), color.darker()));
+        g.fill(circle(x, y, r));
+        if (number == 0 || scale * r < 6) return;
+        g.setColor(new Color(0xfff9e8));
+        g.fill(circle(x, y, r * 0.55));
+        g.setColor(new Color(0x181b19));
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 1).deriveFont((float) (r * 0.83)));
+        String label = Integer.toString(number);
+        var metrics = g.getFontMetrics();
+        var bounds = metrics.getStringBounds(label, g);
+        g.drawString(label, (float) (x - bounds.getWidth() / 2),
+                (float) (y - bounds.getCenterY()));
+    }
+
+    private static Ellipse2D circle(double x, double y, double radius) {
+        return new Ellipse2D.Double(x - radius, y - radius, 2 * radius, 2 * radius);
+    }
+}
