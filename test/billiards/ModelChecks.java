@@ -17,8 +17,9 @@ public final class ModelChecks {
         cushion();
         pockets();
         rack();
+        shotGuide();
         worker(args.length == 0 ? null : Path.of(args[0]));
-        System.out.println("PASS: 6 groups of model checks.");
+        System.out.println("PASS: 7 groups of model checks.");
     }
 
     private static void friction() {
@@ -103,6 +104,36 @@ public final class ModelChecks {
         }
         check(limit > 0 && contacts > 10, "Break produces contacts and reaches rest");
         System.out.println("PASS rack: 16 balls, " + contacts + " contacts during the maximum-speed break.");
+    }
+
+    private static void shotGuide() {
+        var model = new BilliardsModel();
+        model.reset(List.of(ball(0, 0.5, 0.6), ball(2, 1.4, 0.6), ball(1, 1.0, 0.6)));
+        var straight = ShotGuide.predict(model.snapshot(), 0, 2);
+        near(straight.contact().x(), 1 - 2 * BilliardsModel.RADIUS, 1e-10, "First reachable contact");
+        check(straight.cuePath() == null && straight.targetPath().to().x() > 1, "Head-on guide transfers motion");
+
+        var weak = ShotGuide.predict(model.snapshot(), 0, 0.32);
+        check(weak.contact() == null && weak.targetPath() == null, "Weak shot stops before hitting the target");
+        near(weak.approach().to().x(), 0.66, 1e-10, "Weak guide uses the stopping distance");
+
+        model.reset(List.of(ball(0, 0.5, 0.6), ball(1, 1, 0.63)));
+        var cut = ShotGuide.predict(model.snapshot(), 0, 2);
+        var cue = cut.cuePath();
+        var target = cut.targetPath();
+        check(cue.to().y() < cue.from().y() && target.to().y() > target.from().y(), "Cut shot branches split");
+        near((cue.to().x() - cue.from().x()) * (target.to().x() - target.from().x())
+                + (cue.to().y() - cue.from().y()) * (target.to().y() - target.from().y()),
+                0, 1e-10, "Outgoing paths are perpendicular in an elastic collision of equal masses");
+
+        model.reset(List.of(ball(0, 0.12, 0.6)));
+        var rail = ShotGuide.predict(model.snapshot(), Math.PI, 3);
+        near(rail.approach().to().x(), BilliardsModel.RADIUS, 1e-10, "Guide stops at the cushion");
+        double center = BilliardsModel.WIDTH / 2;
+        model.reset(List.of(ball(0, center, 0.3)));
+        var pocket = ShotGuide.predict(model.snapshot(), -Math.PI / 2, 3);
+        near(pocket.approach().to().y(), BilliardsModel.POCKET_RADIUS, 1e-10, "Guide stops at pocket capture");
+        System.out.println("PASS shot guide: head-on, cut, weak shot, cushion, and pocket.");
     }
 
     private static void worker(Path csv) throws Exception {

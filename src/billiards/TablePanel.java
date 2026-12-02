@@ -17,7 +17,7 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
-import java.util.function.BiConsumer;
+import java.util.function.DoubleConsumer;
 
 final class TablePanel extends JPanel {
     private static final Color[] BALL_COLORS = {
@@ -26,17 +26,16 @@ final class TablePanel extends JPanel {
             new Color(0x20292a)
     };
     private static final double TURN_RADIUS = 0.42;
-    private static final double FULL_POWER_DRAG = 0.50;
 
-    private record CueDrag(int x, int y, double angle, double speed, double scale) {}
+    private record CueDrag(int x, int y, double angle, double scale) {}
 
     private BilliardsModel.State state;
     private double angle;
     private double speed;
     private CueDrag drag;
-    private final BiConsumer<Double, Double> aim;
+    private final DoubleConsumer aim;
 
-    TablePanel(BilliardsModel.State state, BiConsumer<Double, Double> aim) {
+    TablePanel(BilliardsModel.State state, DoubleConsumer aim) {
         this.state = state;
         this.aim = aim;
         setBackground(new Color(0x14211b));
@@ -45,7 +44,7 @@ final class TablePanel extends JPanel {
         setMinimumSize(new Dimension(360, 200));
         setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
         getAccessibleContext().setAccessibleDescription(
-                "Перетаскивание поперёк кия меняет угол. Движение вдоль кия назад усиливает удар, вперёд ослабляет.");
+                "Перетаскивание поперёк кия меняет угол. Сила меняется на вертикальной шкале.");
         var pointer = new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent event) {
@@ -83,7 +82,7 @@ final class TablePanel extends JPanel {
         double scale = scale();
         if (Math.abs(event.getX() - getWidth() / 2.0) > BilliardsModel.WIDTH * scale / 2
                 || Math.abs(event.getY() - getHeight() / 2.0) > BilliardsModel.HEIGHT * scale / 2) return;
-        drag = new CueDrag(event.getX(), event.getY(), angle, speed, scale);
+        drag = new CueDrag(event.getX(), event.getY(), angle, scale);
         setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         repaint();
     }
@@ -94,12 +93,9 @@ final class TablePanel extends JPanel {
         double dy = (event.getY() - drag.y()) / drag.scale();
         double cos = Math.cos(drag.angle());
         double sin = Math.sin(drag.angle());
-        double along = dx * cos + dy * sin;
         double across = -dx * sin + dy * cos;
         double direction = Math.IEEEremainder(drag.angle() - across / TURN_RADIUS, 2 * Math.PI);
-        double nextSpeed = Math.clamp(drag.speed() - along * BilliardsModel.MAX_SPEED / FULL_POWER_DRAG,
-                0.1, BilliardsModel.MAX_SPEED);
-        aim.accept(direction, nextSpeed);
+        aim.accept(direction);
     }
 
     private void endDrag() {
@@ -175,12 +171,19 @@ final class TablePanel extends JPanel {
     private void drawAim(Graphics2D g, BilliardsModel.BallView cue) {
         Graphics2D aimGraphics = (Graphics2D) g.create();
         aimGraphics.clip(new RoundRectangle2D.Double(0, 0, BilliardsModel.WIDTH, BilliardsModel.HEIGHT, 0, 0));
+        var preview = ShotGuide.predict(state, angle, speed);
+        drawGuide(aimGraphics, preview.approach(), StudioTheme.GOLD, false);
+        if (preview.contact() != null) {
+            var contact = preview.contact();
+            aimGraphics.setColor(new Color(244, 239, 226, 130));
+            aimGraphics.setStroke(new BasicStroke(0.003f));
+            aimGraphics.draw(circle(contact.x(), contact.y(), BilliardsModel.RADIUS));
+            drawGuide(aimGraphics, preview.cuePath(), StudioTheme.TEXT, true);
+            drawGuide(aimGraphics, preview.targetPath(), StudioTheme.MINT, false);
+        }
         aimGraphics.translate(cue.x(), cue.y());
         aimGraphics.rotate(angle);
         double power = speed / BilliardsModel.MAX_SPEED;
-        double start = BilliardsModel.RADIUS + 0.017;
-        double reach = Math.min(1.30, distanceToCushion(cue) - 0.018) - start;
-        if (reach > 0) drawGuide(aimGraphics, start, start + reach * (0.16 + 0.84 * power));
 
         double tip = -BilliardsModel.RADIUS - 0.018 - 0.075 * power;
         aimGraphics.setColor(new Color(0xa67247));
@@ -194,27 +197,22 @@ final class TablePanel extends JPanel {
         aimGraphics.dispose();
     }
 
-    private double distanceToCushion(BilliardsModel.BallView cue) {
-        double dx = Math.cos(angle);
-        double dy = Math.sin(angle);
-        double edgeX = dx >= 0 ? BilliardsModel.WIDTH : 0;
-        double edgeY = dy >= 0 ? BilliardsModel.HEIGHT : 0;
-        return Math.min(Math.abs((edgeX - cue.x()) / dx), Math.abs((edgeY - cue.y()) / dy));
-    }
-
-    private void drawGuide(Graphics2D g, double start, double end) {
-        var line = new Line2D.Double(start, 0, end, 0);
-        g.setColor(new Color(255, 207, 123, 32));
-        g.setStroke(new BasicStroke(0.023f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+    private static void drawGuide(Graphics2D g, ShotGuide.Path path, Color color, boolean dashed) {
+        if (path == null) return;
+        var from = path.from();
+        var end = path.to();
+        if (Math.hypot(end.x() - from.x(), end.y() - from.y()) < 0.006) return;
+        var line = new Line2D.Double(from.x(), from.y(), end.x(), end.y());
+        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 42));
+        g.setStroke(new BasicStroke(0.018f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(line);
-        g.setPaint(new GradientPaint((float) start, 0, new Color(0xfff0cc),
-                (float) end, 0, StudioTheme.GOLD));
-        g.setStroke(new BasicStroke(0.0065f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
-                1, new float[]{0.028f, 0.017f}, 0));
+        g.setColor(color);
+        g.setStroke(dashed
+                ? new BasicStroke(0.006f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[]{0.019f, 0.013f}, 0)
+                : new BasicStroke(0.006f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(line);
         g.setStroke(new BasicStroke(0.0045f));
-        g.draw(circle(end, 0, 0.011));
-        g.fill(circle(end, 0, drag == null ? 0.0035 : 0.0065));
+        g.draw(circle(end.x(), end.y(), 0.010));
     }
 
     private static void drawBall(Graphics2D g, BilliardsModel.BallView ball, double scale) {

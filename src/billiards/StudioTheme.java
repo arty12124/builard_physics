@@ -22,6 +22,7 @@ import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.awt.RenderingHints;
 import java.awt.Rectangle;
+import java.awt.event.MouseEvent;
 
 final class StudioTheme {
     static final Color BACKGROUND = new Color(0x101915);
@@ -145,39 +146,85 @@ final class StudioTheme {
         spinner.setPreferredSize(new Dimension(spinner.getPreferredSize().width, 33));
     }
 
-    static void slider(JSlider slider) {
+    static void cuePower(JSlider slider) {
         slider.setOpaque(false);
-        slider.setPreferredSize(new Dimension(165, 27));
+        slider.setInverted(true);
+        slider.setPreferredSize(new Dimension(60, 142));
+        slider.setCursor(Cursor.getPredefinedCursor(Cursor.N_RESIZE_CURSOR));
         slider.setUI(new BasicSliderUI(slider) {
             @Override
-            protected Dimension getThumbSize() { return new Dimension(17, 17); }
+            protected Dimension getThumbSize() { return new Dimension(38, 42); }
+
+            @Override
+            protected TrackListener createTrackListener(JSlider slider) {
+                return new TrackListener() {
+                    private int grabOffset;
+
+                    @Override
+                    public void mousePressed(MouseEvent event) {
+                        if (!slider.isEnabled() || event.getButton() != MouseEvent.BUTTON1) return;
+                        slider.requestFocusInWindow();
+                        grabOffset = thumbRect.contains(event.getPoint()) ? event.getY() - thumbCenter() : 0;
+                        slider.setValueIsAdjusting(true);
+                        slider.setValue(valueForYPosition(event.getY() - grabOffset));
+                    }
+
+                    @Override
+                    public void mouseDragged(MouseEvent event) {
+                        if (slider.isEnabled() && slider.getValueIsAdjusting()) {
+                            slider.setValue(valueForYPosition(event.getY() - grabOffset));
+                        }
+                    }
+
+                    @Override
+                    public void mouseReleased(MouseEvent event) {
+                        if (event.getButton() == MouseEvent.BUTTON1) slider.setValueIsAdjusting(false);
+                    }
+                };
+            }
 
             @Override
             public void paintTrack(Graphics graphics) {
-                int y = trackRect.y + trackRect.height / 2 - 2;
-                graphics.setColor(BORDER);
-                graphics.fillRoundRect(trackRect.x, y, trackRect.width, 4, 4, 4);
-                graphics.setColor(slider.isEnabled() ? GOLD : MUTED);
-                graphics.fillRoundRect(trackRect.x, y, thumbRect.x + thumbRect.width / 2 - trackRect.x, 4, 4, 4);
+                Graphics2D g = (Graphics2D) graphics.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int x = thumbRect.x + thumbRect.width / 2;
+                int top = trackRect.y - 15;
+                int height = trackRect.height + 30;
+                g.setColor(BACKGROUND);
+                g.fillRoundRect(x - 24, top, 48, height, 15, 15);
+                g.setColor(slider.hasFocus() ? MINT : BORDER);
+                g.drawRoundRect(x - 24, top, 48, height, 15, 15);
+                g.setColor(BORDER);
+                g.fillRoundRect(x - 15, trackRect.y, 3, trackRect.height, 3, 3);
+                for (int tick = 0; tick <= 8; tick++) {
+                    int y = trackRect.y + tick * (trackRect.height - 1) / 8;
+                    g.drawLine(x + 13, y, x + (tick % 2 == 0 ? 20 : 16), y);
+                }
+                g.setColor(slider.isEnabled() ? GOLD : MUTED);
+                g.fillRoundRect(x - 15, trackRect.y, 3, Math.max(1, thumbCenter() - trackRect.y + 1), 3, 3);
+                g.dispose();
             }
 
             @Override
             public void paintThumb(Graphics graphics) {
                 Graphics2D g = (Graphics2D) graphics.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int x = thumbRect.x + thumbRect.width / 2;
+                int top = thumbRect.y + 3;
                 g.setColor(slider.isEnabled() ? GOLD : MUTED);
-                g.fillOval(thumbRect.x + 2, thumbRect.y + 2, 13, 13);
+                g.fillRoundRect(x - 2, top, 4, 28, 4, 4);
+                g.setColor(CONTROL);
+                g.fillRoundRect(x - 4, top + 20, 8, 16, 5, 5);
+                g.setColor(slider.isEnabled() ? GOLD : MUTED);
+                g.drawRoundRect(x - 4, top + 20, 8, 16, 5, 5);
+                g.fillRoundRect(x - 8, top + 31, 16, 4, 4, 4);
                 g.dispose();
             }
 
             @Override
-            public void paintFocus(Graphics graphics) {
-                Graphics2D g = (Graphics2D) graphics.create();
-                g.setColor(MINT);
-                g.setStroke(new BasicStroke(1f));
-                g.drawOval(thumbRect.x, thumbRect.y, 16, 16);
-                g.dispose();
-            }
+            public void paintFocus(Graphics graphics) {}
+
+            private int thumbCenter() { return thumbRect.y + thumbRect.height / 2; }
         });
     }
 

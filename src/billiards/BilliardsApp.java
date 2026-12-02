@@ -30,7 +30,7 @@ public final class BilliardsApp extends JFrame {
     private static final Locale RUSSIAN = Locale.forLanguageTag("ru-RU");
     private final SimulationController controller = new SimulationController();
     private final JSpinner angle = new JSpinner(new SpinnerNumberModel(0.0, -180.0, 180.0, 1.0));
-    private final JSlider speed = new JSlider(1, 45, 32);
+    private final JSlider speed = new JSlider(JSlider.VERTICAL, 1, 45, 32);
     private final JLabel speedLabel = StudioTheme.label("", 23, Font.BOLD, StudioTheme.GOLD);
     private final JLabel shots = StudioTheme.label("", 23, Font.BOLD, StudioTheme.TEXT);
     private final JLabel score = StudioTheme.label("", 23, Font.BOLD, StudioTheme.TEXT);
@@ -38,10 +38,8 @@ public final class BilliardsApp extends JFrame {
     private final JLabel stateLabel = StudioTheme.label("", 13, Font.BOLD, StudioTheme.MINT);
     private final JLabel status = StudioTheme.label("", 13, Font.PLAIN, StudioTheme.MUTED);
     private final JButton shoot = StudioTheme.button("Удар", true);
-    private final TablePanel table = new TablePanel(controller.latest(), (radians, velocity) -> {
-        angle.setValue(Math.toDegrees(radians));
-        speed.setValue((int) Math.round(velocity * 10));
-    });
+    private final TablePanel table = new TablePanel(controller.latest(),
+            radians -> angle.setValue(Math.toDegrees(radians)));
     private BilliardsModel.State shown = controller.latest();
 
     private BilliardsApp() {
@@ -54,9 +52,10 @@ public final class BilliardsApp extends JFrame {
         content.add(header(), BorderLayout.NORTH);
         angle.setEditor(new JSpinner.NumberEditor(angle, "0.##"));
         StudioTheme.spinner(angle);
-        StudioTheme.slider(speed);
+        StudioTheme.cuePower(speed);
         angle.getAccessibleContext().setAccessibleName("Угол удара, градусы");
-        speed.getAccessibleContext().setAccessibleName("Скорость удара, м/с");
+        speed.getAccessibleContext().setAccessibleName("Вертикальная шкала силы удара, м/с");
+        speed.setToolTipText("Потяните кий вниз, чтобы усилить удар.");
         var reset = StudioTheme.button("Новая партия", false);
         var trend = StudioTheme.button("Тренды", false);
         var events = StudioTheme.button("События", false);
@@ -133,15 +132,21 @@ public final class BilliardsApp extends JFrame {
     private JPanel controls(JButton reset, JButton trend, JButton events) {
         var rail = StudioTheme.panel(new GridBagLayout(), StudioTheme.SURFACE);
         rail.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(StudioTheme.BORDER),
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
+                BorderFactory.createEmptyBorder(12, 16, 12, 16)));
         rail.setPreferredSize(new Dimension(246, 400));
         var field = StudioTheme.panel(new BorderLayout(0, 6), StudioTheme.SURFACE);
         field.add(StudioTheme.label("Угол удара, °", 13, Font.PLAIN, StudioTheme.MUTED), BorderLayout.NORTH);
         field.add(angle, BorderLayout.CENTER);
         var velocity = StudioTheme.panel(new BorderLayout(0, 2), StudioTheme.SURFACE);
-        velocity.add(StudioTheme.label("Начальная скорость", 13, Font.PLAIN, StudioTheme.MUTED), BorderLayout.NORTH);
+        velocity.add(StudioTheme.label("Сила удара", 13, Font.PLAIN, StudioTheme.MUTED), BorderLayout.NORTH);
         velocity.add(speedLabel, BorderLayout.CENTER);
-        velocity.add(speed, BorderLayout.SOUTH);
+        velocity.add(StudioTheme.label("Потяните вниз", 12, Font.PLAIN, StudioTheme.MUTED), BorderLayout.SOUTH);
+        var fields = StudioTheme.panel(new BorderLayout(0, 10), StudioTheme.SURFACE);
+        fields.add(field, BorderLayout.NORTH);
+        fields.add(velocity, BorderLayout.CENTER);
+        var settings = StudioTheme.panel(new BorderLayout(10, 0), StudioTheme.SURFACE);
+        settings.add(fields, BorderLayout.CENTER);
+        settings.add(speed, BorderLayout.EAST);
 
         var tools = StudioTheme.panel(new GridLayout(1, 2, 8, 0), StudioTheme.SURFACE);
         tools.add(trend);
@@ -151,10 +156,9 @@ public final class BilliardsApp extends JFrame {
         constraints.gridy = GridBagConstraints.RELATIVE;
         constraints.weightx = 1;
         constraints.fill = GridBagConstraints.HORIZONTAL;
-        constraints.insets = new Insets(0, 0, 11, 0);
+        constraints.insets = new Insets(0, 0, 8, 0);
         rail.add(StudioTheme.label("Настройка удара", 19, Font.BOLD, StudioTheme.TEXT), constraints);
-        rail.add(field, constraints);
-        rail.add(velocity, constraints);
+        rail.add(settings, constraints);
         rail.add(shoot, constraints);
         var gap = new GridBagConstraints();
         gap.gridx = 0;
@@ -191,7 +195,7 @@ public final class BilliardsApp extends JFrame {
         stateLabel.setForeground(state.moving() ? StudioTheme.GOLD : StudioTheme.MINT);
         stateLabel.setText(state.moving() ? "Шары движутся" : finished ? "Партия завершена" : "Готов к удару");
         status.setText(state.moving() ? "Следующий удар доступен после остановки."
-                : finished ? "Все прицельные шары забиты." : "Зажмите ЛКМ. Вбок — поворот, назад — сильнее. Enter — удар.");
+                : finished ? "Все прицельные шары забиты." : "Перетаскивайте кий для прицела. Белый пунктир — биток, мятная линия — прицельный шар.");
     }
 
     private void showEvents() {
