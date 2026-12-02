@@ -15,7 +15,7 @@ final class TableGallery extends SkinGallery<TableSkin> {
                 selected, choose, returnToTable);
     }
 
-    private static final class TablePreview extends JPanel {
+    static final class TablePreview extends JPanel {
         private final TableSkin skin;
 
         TablePreview(TableSkin skin) {

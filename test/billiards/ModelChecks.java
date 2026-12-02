@@ -18,8 +18,38 @@ public final class ModelChecks {
         pockets();
         rack();
         shotGuide();
+        localMatch();
         worker(args.length == 0 ? null : Path.of(args[0]));
-        System.out.println("PASS: 7 groups of model checks.");
+        System.out.println("PASS: 8 groups of model checks.");
+    }
+
+    private static void localMatch() {
+        var match = new LocalMatch();
+        check(match.turn() == LocalMatch.Player.FIRST, "Solids start");
+        playMatchShot(match, 1);
+        check(match.turn() == LocalMatch.Player.FIRST, "Own ball retains turn");
+        playMatchShot(match, 9);
+        check(match.turn() == LocalMatch.Player.SECOND, "Opponent's ball passes turn");
+        playMatchShot(match, 10, 0);
+        check(match.turn() == LocalMatch.Player.FIRST, "Scratch passes turn despite scoring");
+        playMatchShot(match, 2, 3, 4, 5, 6, 7);
+        playMatchShot(match, 8);
+        check(match.winner() == LocalMatch.Player.FIRST, "Legal eight wins");
+
+        var earlyEight = new LocalMatch();
+        playMatchShot(earlyEight, 1, 2, 3, 4, 5, 6, 7, 8);
+        check(earlyEight.winner() == LocalMatch.Player.SECOND, "Eight needs a separate shot");
+        var scratchedEight = new LocalMatch();
+        playMatchShot(scratchedEight, 1, 2, 3, 4, 5, 6, 7);
+        playMatchShot(scratchedEight, 8, 0);
+        check(scratchedEight.winner() == LocalMatch.Player.SECOND, "Scratch on eight loses");
+        System.out.println("PASS local match: groups, turn retention, scratches and eight-ball outcomes.");
+    }
+
+    private static void playMatchShot(LocalMatch match, int... balls) {
+        match.accept(new BilliardsModel.Event(0, BilliardsModel.Kind.SHOT, 0, -1));
+        for (int ball : balls) match.accept(new BilliardsModel.Event(0, BilliardsModel.Kind.POCKET, ball, 0));
+        match.accept(new BilliardsModel.Event(0, BilliardsModel.Kind.STOPPED, -1, -1));
     }
 
     private static void friction() {

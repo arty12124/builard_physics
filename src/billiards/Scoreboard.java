@@ -20,9 +20,12 @@ final class Scoreboard extends JPanel {
     private static final int CLOCK_WIDTH = 80;
     private static final int RACK_INSET = 13;
     private static final int BALL_Y = 48;
+    private static final int EIGHT_WIDTH = 35;
     private int sunk;
     private int shots;
     private int centiseconds;
+    private LocalMatch.Player turn;
+    private LocalMatch.Player winner;
 
     Scoreboard() {
         setOpaque(false);
@@ -32,7 +35,7 @@ final class Scoreboard extends JPanel {
         updateDescription();
     }
 
-    void update(BilliardsModel.State state) {
+    void update(BilliardsModel.State state, LocalMatch match) {
         int pocketed = 0;
         for (var ball : state.balls()) {
             if (ball.number() > 0 && ball.number() <= BALLS && ball.pocketed()) {
@@ -40,11 +43,17 @@ final class Scoreboard extends JPanel {
             }
         }
         int nextTime = (int) Math.round(state.time() * 100);
-        if (sunk == pocketed && shots == state.shots() && centiseconds == nextTime) return;
-        boolean announce = sunk != pocketed || shots != state.shots() || centiseconds / 100 != nextTime / 100;
+        var nextTurn = match == null ? null : match.turn();
+        var nextWinner = match == null ? null : match.winner();
+        boolean changedPlayers = turn != nextTurn || winner != nextWinner;
+        if (!changedPlayers && sunk == pocketed && shots == state.shots() && centiseconds == nextTime) return;
+        boolean announce = changedPlayers || sunk != pocketed || shots != state.shots()
+                || centiseconds / 100 != nextTime / 100;
         sunk = pocketed;
         shots = state.shots();
         centiseconds = nextTime;
+        turn = nextTurn;
+        winner = nextWinner;
         if (announce) updateDescription();
         repaint();
     }
@@ -56,9 +65,12 @@ final class Scoreboard extends JPanel {
             if (!numbers.isEmpty()) numbers.append(", ");
             numbers.append(number);
         }
+        String matchDescription = turn == null ? "" : " Игрок 1: " + LocalMatch.Player.FIRST.score(sunk)
+                + " из 7. Игрок 2: " + LocalMatch.Player.SECOND.score(sunk) + " из 7. "
+                + (winner == null ? "Ходит " + turn.label + "." : "Победитель — " + winner.label + ".");
         getAccessibleContext().setAccessibleDescription(
                 (numbers.isEmpty() ? "Шары в лузах: нет." : "Шары в лузах: " + numbers + ".")
-                        + " Удары: " + shots + ". Время: " + clockText() + ".");
+                        + " Удары: " + shots + ". Время: " + clockText() + "." + matchDescription);
     }
 
     @Override
@@ -66,8 +78,17 @@ final class Scoreboard extends JPanel {
         int rackWidth = getWidth() - TALLY_WIDTH - CLOCK_WIDTH;
         if (event.getX() >= rackWidth + TALLY_WIDTH) return "Время движения шаров: " + clockText();
         if (event.getX() >= rackWidth) return "Выполнено ударов: " + shots;
-        double step = rackStep(rackWidth);
-        int number = 1 + (int) Math.floor((event.getX() - RACK_INSET) / step);
+        int x = event.getX();
+        int number;
+        if (turn == null) {
+            number = ballAt(x, 0, rackWidth, 1, BALLS);
+        } else {
+            int groupWidth = groupWidth(rackWidth);
+            if (x < groupWidth) number = ballAt(x, 0, groupWidth, 1, 7);
+            else if (x >= groupWidth + EIGHT_WIDTH) {
+                number = ballAt(x, groupWidth + EIGHT_WIDTH, groupWidth, 9, 7);
+            } else return "Шар № 8 — решающий шар";
+        }
         if (number < 1 || number > BALLS || Math.abs(event.getY() - BALL_Y) > 13) return "Шары в лузах";
         return "Шар № " + number + (isSunk(number) ? " забит" : " на столе");
     }
@@ -89,54 +110,96 @@ final class Scoreboard extends JPanel {
         int clockX = rackWidth + TALLY_WIDTH;
         g.drawLine(rackWidth, 13, rackWidth, getHeight() - 13);
         g.drawLine(clockX, 13, clockX, getHeight() - 13);
-        drawRack(g, rackWidth);
+        if (turn == null) {
+            g.setFont(StudioTheme.BODY.deriveFont(12f));
+            g.setColor(StudioTheme.MUTED);
+            g.drawString("Шары в лузах", RACK_INSET, 22);
+            drawBalls(g, 0, rackWidth, 1, BALLS);
+        } else {
+            drawMatch(g, rackWidth);
+        }
         drawTally(g, rackWidth);
         drawClock(g, clockX + CLOCK_WIDTH / 2.0);
         g.dispose();
     }
 
-    private static double rackStep(int width) {
-        return (width - 2.0 * RACK_INSET) / BALLS;
+    private static int groupWidth(int width) { return (width - EIGHT_WIDTH) / 2; }
+
+    private static double rackStep(int width, int count) {
+        return (width - 2.0 * RACK_INSET) / count;
     }
 
-    private void drawRack(Graphics2D g, int width) {
-        g.setFont(StudioTheme.BODY.deriveFont(12f));
+    private static int ballAt(int x, int left, int width, int first, int count) {
+        int offset = (int) Math.floor((x - left - RACK_INSET) / rackStep(width, count));
+        return offset >= 0 && offset < count ? first + offset : -1;
+    }
+
+    private void drawMatch(Graphics2D g, int width) {
+        int group = groupWidth(width);
+        drawPlayer(g, LocalMatch.Player.FIRST, 0, group);
+        drawPlayer(g, LocalMatch.Player.SECOND, group + EIGHT_WIDTH, group);
+        g.setColor(StudioTheme.BORDER);
+        g.drawLine(group, 14, group, 58);
+        g.drawLine(group + EIGHT_WIDTH, 14, group + EIGHT_WIDTH, 58);
+        double center = group + EIGHT_WIDTH / 2.0;
         g.setColor(StudioTheme.MUTED);
-        g.drawString("Шары в лузах", RACK_INSET, 22);
-        double step = rackStep(width);
+        g.setFont(StudioTheme.BODY.deriveFont(10f));
+        centered(g, "Финал", center, 22);
+        g.setFont(StudioTheme.BODY.deriveFont(Font.BOLD, 10f));
+        drawBall(g, 8, center, 9.3);
+    }
+
+    private void drawPlayer(Graphics2D g, LocalMatch.Player player, int left, int width) {
+        boolean active = player == (winner == null ? turn : winner);
+        g.setColor(active ? StudioTheme.GOLD : StudioTheme.MUTED);
+        g.setFont(StudioTheme.BODY.deriveFont(Font.BOLD, 12f));
+        String label = player.label + " · " + player.score(sunk) + "/7";
+        g.drawString(label, left + RACK_INSET, 22);
+        if (active) g.fillRoundRect(left + RACK_INSET, 27, g.getFontMetrics().stringWidth(label), 2, 2, 2);
+        drawBalls(g, left, width, player.firstBall, 7);
+        g.setColor(StudioTheme.MUTED);
+        g.setFont(StudioTheme.BODY.deriveFont(10f));
+        g.drawString(player.group, left + RACK_INSET, 66);
+    }
+
+    private void drawBalls(Graphics2D g, int left, int width, int first, int count) {
+        double step = rackStep(width, count);
         double radius = Math.min(9.3, step / 2 - 1.6);
         g.setFont(StudioTheme.BODY.deriveFont(Font.BOLD, 10f));
-        for (int number = 1; number <= BALLS; number++) {
-            double x = RACK_INSET + (number - 0.5) * step;
-            if (isSunk(number)) {
-                Color color = StudioTheme.ballColor(number);
-                g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 75));
-                g.fill(circle(x, BALL_Y, radius + 1.9));
-                g.setPaint(new GradientPaint((float) x, BALL_Y - (float) radius, color.brighter(),
-                        (float) x, BALL_Y + (float) radius, color));
-                g.fill(circle(x, BALL_Y, radius));
-                if (number > 8) {
-                    Graphics2D stripe = (Graphics2D) g.create();
-                    stripe.clip(circle(x, BALL_Y, radius));
-                    stripe.setColor(StudioTheme.TEXT);
-                    stripe.fillRect((int) (x - radius), BALL_Y - (int) radius - 1, (int) (radius * 2 + 2), 4);
-                    stripe.fillRect((int) (x - radius), BALL_Y + (int) radius - 2, (int) (radius * 2 + 2), 4);
-                    stripe.dispose();
-                }
-                g.setColor(StudioTheme.TEXT);
-                g.fill(circle(x, BALL_Y, radius * 0.69));
-                g.setColor(number == 8 ? StudioTheme.MUTED : color.brighter());
-                g.draw(circle(x, BALL_Y, radius));
-                g.setColor(StudioTheme.BACKGROUND);
-            } else {
-                g.setColor(StudioTheme.BACKGROUND);
-                g.fill(circle(x, BALL_Y, radius));
-                g.setColor(StudioTheme.BORDER);
-                g.draw(circle(x, BALL_Y, radius));
-                g.setColor(StudioTheme.MUTED);
-            }
-            centered(g, String.valueOf(number), x, BALL_Y + 3.5);
+        for (int offset = 0; offset < count; offset++) {
+            drawBall(g, first + offset, left + RACK_INSET + (offset + .5) * step, radius);
         }
+    }
+
+    private void drawBall(Graphics2D g, int number, double x, double radius) {
+        if (isSunk(number)) {
+            Color color = StudioTheme.ballColor(number);
+            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 75));
+            g.fill(circle(x, BALL_Y, radius + 1.9));
+            g.setPaint(new GradientPaint((float) x, BALL_Y - (float) radius, color.brighter(),
+                    (float) x, BALL_Y + (float) radius, color));
+            g.fill(circle(x, BALL_Y, radius));
+            if (number > 8) {
+                Graphics2D stripe = (Graphics2D) g.create();
+                stripe.clip(circle(x, BALL_Y, radius));
+                stripe.setColor(StudioTheme.TEXT);
+                stripe.fillRect((int) (x - radius), BALL_Y - (int) radius - 1, (int) (radius * 2 + 2), 4);
+                stripe.fillRect((int) (x - radius), BALL_Y + (int) radius - 2, (int) (radius * 2 + 2), 4);
+                stripe.dispose();
+            }
+            g.setColor(StudioTheme.TEXT);
+            g.fill(circle(x, BALL_Y, radius * 0.69));
+            g.setColor(number == 8 ? StudioTheme.MUTED : color.brighter());
+            g.draw(circle(x, BALL_Y, radius));
+            g.setColor(StudioTheme.BACKGROUND);
+        } else {
+            g.setColor(StudioTheme.BACKGROUND);
+            g.fill(circle(x, BALL_Y, radius));
+            g.setColor(StudioTheme.BORDER);
+            g.draw(circle(x, BALL_Y, radius));
+            g.setColor(StudioTheme.MUTED);
+        }
+        centered(g, String.valueOf(number), x, BALL_Y + 3.5);
     }
 
     private void drawTally(Graphics2D g, int left) {

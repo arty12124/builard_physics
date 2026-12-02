@@ -39,6 +39,7 @@ final class TablePanel extends JPanel {
     private CueImpact impact;
     private final Timer impactTimer = new Timer(16, event -> animateImpact());
     private final DoubleConsumer aim;
+    private boolean aimEnabled = true;
 
     TablePanel(BilliardsModel.State state, DoubleConsumer aim) {
         this.state = state;
@@ -95,6 +96,13 @@ final class TablePanel extends JPanel {
 
     void setSkin(CueSkin skin) {
         this.skin = skin;
+        repaint();
+    }
+
+    void setAimEnabled(boolean enabled) {
+        if (aimEnabled == enabled) return;
+        aimEnabled = enabled;
+        if (!enabled) endDrag();
         repaint();
     }
 
@@ -167,7 +175,7 @@ final class TablePanel extends JPanel {
     }
 
     private boolean canAim() {
-        return !state.moving() && !state.cue().pocketed() && state.scored() < 15;
+        return aimEnabled && !state.moving() && !state.cue().pocketed() && state.scored() < 15;
     }
 
     @Override

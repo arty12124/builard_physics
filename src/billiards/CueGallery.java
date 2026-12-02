@@ -17,7 +17,7 @@ final class CueGallery extends SkinGallery<CueSkin> {
                 selected, choose, returnToTable);
     }
 
-    private static final class CuePreview extends JPanel {
+    static final class CuePreview extends JPanel {
         private final CueSkin skin;
 
         CuePreview(CueSkin skin) {

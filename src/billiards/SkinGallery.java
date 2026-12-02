@@ -30,6 +30,8 @@ class SkinGallery<T> extends JPanel {
 
     void focusBack() { back.requestFocusInWindow(); }
 
+    void backToSetup() { back.setText("К настройке игры"); }
+
     private JPanel card(String kind, Option<T> option, boolean selected, Consumer<T> choose) {
         var card = StudioTheme.panel(new BorderLayout(0, 12), StudioTheme.SURFACE);
         card.setBorder(BorderFactory.createCompoundBorder(

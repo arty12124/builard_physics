@@ -40,33 +40,46 @@ public final class BilliardsApp extends JFrame {
     private final JSpinner angle = new JSpinner(new SpinnerNumberModel(0.0, -180.0, 180.0, 1.0));
     private final JSlider speed = new JSlider(JSlider.VERTICAL, 1, 45, 32);
     private CueSkin selectedSkin = CueSkin.CLASSIC;
+    private CueSkin activeCue = CueSkin.CLASSIC;
     private final JButton skinPicker = StudioTheme.button("Классика", false);
     private TableSkin selectedTable = TableSkin.CLASSIC;
     private final JButton tablePicker = StudioTheme.button("Классика", false);
     private final JLabel speedLabel = StudioTheme.label("", 23, Font.BOLD, StudioTheme.GOLD);
     private final Scoreboard scoreboard = new Scoreboard();
-    private final JLabel stateLabel = StudioTheme.label("", 13, Font.BOLD, StudioTheme.MINT);
-    private final JLabel status = StudioTheme.label("", 13, Font.PLAIN, StudioTheme.MUTED);
+    private final ShotStatusBar shotStatus = new ShotStatusBar();
     private final JButton shoot = StudioTheme.button("Удар", true);
+    private final JButton reset = StudioTheme.button("Новая партия", false);
+    private final JButton modePicker = FooterAction.MODE.button();
     private final TablePanel table = new TablePanel(controller.latest(),
             radians -> angle.setValue(Math.toDegrees(radians)));
     private final CardLayout mainView = new CardLayout();
     private final JPanel screens = StudioTheme.panel(mainView, StudioTheme.BACKGROUND);
+    private final CardLayout sessionView = new CardLayout();
+    private final JPanel session = StudioTheme.panel(sessionView, StudioTheme.BACKGROUND);
+    private final MatchMenu menu = new MatchMenu(this::startGame);
     private SkinGallery<?> gallery;
     private JButton galleryLauncher;
     private BilliardsModel.State shown = controller.latest();
+    private JPanel appearance;
+    private LocalMatch.Setup setup;
+    private LocalMatch match;
+    private boolean playing;
+    private boolean resetPending;
+    private boolean shotPending;
 
     private BilliardsApp() {
         super("Бильярд — цифровая модель");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         JPanel content = StudioTheme.panel(new BorderLayout(0, 16), StudioTheme.BACKGROUND);
         content.setBorder(BorderFactory.createEmptyBorder(22, 24, 16, 24));
-        setContentPane(content);
+        setContentPane(session);
+        session.add(menu, "menu");
+        session.add(content, "game");
 
         content.add(header(), BorderLayout.NORTH);
         angle.setEditor(new JSpinner.NumberEditor(angle, "0.##"));
         StudioTheme.spinner(angle);
-        StudioTheme.cuePower(speed, () -> selectedSkin, this::strike);
+        StudioTheme.cuePower(speed, () -> activeCue, this::strike);
         skinPicker.setToolTipText("Открыть галерею киев");
         skinPicker.getAccessibleContext().setAccessibleName("Выбор скина кия");
         skinPicker.addActionListener(event -> openCueGallery());
@@ -76,31 +89,29 @@ public final class BilliardsApp extends JFrame {
         angle.getAccessibleContext().setAccessibleName("Угол удара, градусы");
         speed.getAccessibleContext().setAccessibleName("Вертикальная шкала силы удара, м/с");
         speed.setToolTipText("Потяните кий вниз и отпустите для удара. Щелчок по шкале задаёт силу.");
-        var reset = StudioTheme.button("Новая партия", false);
         var trend = StudioTheme.button("Тренды", false);
         var events = StudioTheme.button("События", false);
         speed.addChangeListener(event -> updateSpeed());
         angle.addChangeListener(event -> refreshAim());
         shoot.addActionListener(event -> strike());
-        reset.addActionListener(event -> {
-            angle.setValue(0.0);
-            controller.reset();
-        });
+        reset.addActionListener(event -> resetRound());
+        modePicker.addActionListener(event -> openModeMenu());
         trend.addActionListener(event -> new TrendWindow(this, controller).setVisible(true));
         events.addActionListener(event -> showEvents());
         var play = StudioTheme.panel(new BorderLayout(16, 0), StudioTheme.BACKGROUND);
         play.add(table, BorderLayout.CENTER);
-        play.add(controls(reset, trend, events), BorderLayout.EAST);
+        play.add(controls(trend, events), BorderLayout.EAST);
         screens.add(play, "table");
         content.add(screens, BorderLayout.CENTER);
 
         var footer = StudioTheme.panel(new BorderLayout(18, 0), StudioTheme.BACKGROUND);
         footer.setBorder(BorderFactory.createEmptyBorder(2, 1, 0, 1));
-        footer.add(stateLabel, BorderLayout.WEST);
-        footer.add(status, BorderLayout.CENTER);
-        footer.add(settingsButton(), BorderLayout.EAST);
+        footer.add(shotStatus, BorderLayout.CENTER);
+        var navigation = StudioTheme.panel(new GridLayout(1, 2, 8, 0), StudioTheme.BACKGROUND);
+        navigation.add(modePicker);
+        navigation.add(settingsButton());
+        footer.add(navigation, BorderLayout.EAST);
         content.add(footer, BorderLayout.SOUTH);
-        getRootPane().setDefaultButton(shoot);
         getRootPane().registerKeyboardAction(event -> closeGallery(), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
 
@@ -113,7 +124,7 @@ public final class BilliardsApp extends JFrame {
             @Override
             public void onEvent(BilliardsModel.Event event) {
                 switch (event.kind()) {
-                    case SHOT, POCKET, STOPPED, RESET -> SwingUtilities.invokeLater(() -> table.showShotEvent(event));
+                    case SHOT, POCKET, STOPPED, RESET -> SwingUtilities.invokeLater(() -> handleShotEvent(event));
                     default -> { }
                 }
             }
@@ -147,8 +158,7 @@ public final class BilliardsApp extends JFrame {
         menu.setBackground(StudioTheme.SURFACE);
         menu.setBorder(BorderFactory.createLineBorder(StudioTheme.BORDER));
         menu.add(showResult);
-        var button = StudioTheme.button("Настройки", false);
-        button.setBorder(BorderFactory.createEmptyBorder(4, 11, 4, 11));
+        var button = FooterAction.SETTINGS.button();
         button.addActionListener(event -> {
             var size = menu.getPreferredSize();
             menu.show(button, button.getWidth() - size.width, -size.height - 4);
@@ -173,18 +183,13 @@ public final class BilliardsApp extends JFrame {
     }
 
     private JPanel header() {
-        var title = StudioTheme.label("Бильярд", 42, Font.PLAIN, StudioTheme.TEXT);
-        title.setFont(new Font("Georgia", Font.PLAIN, 42));
-        var identity = StudioTheme.panel(new BorderLayout(), StudioTheme.BACKGROUND);
-        identity.add(title, BorderLayout.CENTER);
-        identity.add(StudioTheme.label("Цифровая модель", 13, Font.PLAIN, StudioTheme.MUTED), BorderLayout.SOUTH);
         var header = StudioTheme.panel(new BorderLayout(12, 0), StudioTheme.BACKGROUND);
-        header.add(identity, BorderLayout.WEST);
+        header.add(new BilliardsMark("Цифровая модель", true), BorderLayout.WEST);
         header.add(scoreboard, BorderLayout.EAST);
         return header;
     }
 
-    private JPanel controls(JButton reset, JButton trend, JButton events) {
+    private JPanel controls(JButton trend, JButton events) {
         var rail = StudioTheme.panel(new GridBagLayout(), StudioTheme.SURFACE);
         rail.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(StudioTheme.BORDER),
                 BorderFactory.createEmptyBorder(12, 16, 12, 16)));
@@ -214,7 +219,7 @@ public final class BilliardsApp extends JFrame {
         constraints.insets = new Insets(0, 0, 8, 0);
         rail.add(StudioTheme.label("Настройка удара", 19, Font.BOLD, StudioTheme.TEXT), constraints);
         rail.add(settings, constraints);
-        var appearance = StudioTheme.panel(new GridLayout(1, 2, 8, 0), StudioTheme.SURFACE);
+        appearance = StudioTheme.panel(new GridLayout(1, 2, 8, 0), StudioTheme.SURFACE);
         appearance.add(skinControl("Скин кия", skinPicker));
         appearance.add(skinControl("Скин стола", tablePicker));
         rail.add(appearance, constraints);
@@ -242,15 +247,17 @@ public final class BilliardsApp extends JFrame {
     }
 
     private void openCueGallery() {
-        if (gallery != null || shown.moving()) return;
+        if (!skinPicker.isEnabled() || gallery != null) return;
         showGallery(new CueGallery(selectedSkin, skin -> {
-            changeSkin(skin);
+            selectedSkin = skin;
+            skinPicker.setText(skin.toString());
+            changeCue(skin);
             closeGallery();
         }, this::closeGallery), skinPicker);
     }
 
     private void openTableGallery() {
-        if (gallery != null || shown.moving()) return;
+        if (!tablePicker.isEnabled() || gallery != null) return;
         showGallery(new TableGallery(selectedTable, skin -> {
             selectedTable = skin;
             tablePicker.setText(skin.toString());
@@ -280,20 +287,60 @@ public final class BilliardsApp extends JFrame {
         galleryLauncher = null;
     }
 
-    private void changeSkin(CueSkin skin) {
-        selectedSkin = skin;
-        skinPicker.setText(skin.toString());
+    private void changeCue(CueSkin skin) {
+        activeCue = skin;
         table.setSkin(skin);
         speed.repaint();
+    }
+
+    private void startGame(LocalMatch.Setup chosen) {
+        setup = chosen;
+        playing = true;
+        appearance.setVisible(setup == null);
+        table.setTableSkin(setup == null ? selectedTable : setup.table());
+        resetRound();
+        sessionView.show(session, "game");
+        getRootPane().setDefaultButton(shoot);
+    }
+
+    private void openModeMenu() {
+        closeGallery();
+        playing = false;
+        getRootPane().setDefaultButton(null);
+        menu.showModes();
+        sessionView.show(session, "menu");
+    }
+
+    private void resetRound() {
+        resetPending = true;
+        shotPending = false;
+        match = setup == null ? null : new LocalMatch();
+        changeCue(match == null ? selectedSkin : setup.cue(match.turn()));
+        angle.setValue(0.0);
+        display(shown);
+        controller.reset();
+    }
+
+    private void handleShotEvent(BilliardsModel.Event event) {
+        if (event.kind() == BilliardsModel.Kind.RESET) resetPending = false;
+        if (!playing || resetPending) return;
+        if (match != null) {
+            var previous = match.turn();
+            match.accept(event);
+            if (previous != match.turn()) changeCue(setup.cue(match.turn()));
+        }
+        table.showShotEvent(event);
     }
 
     private void strike() {
         if (!shoot.isEnabled()) return;
         try {
             angle.commitEdit();
+            shotPending = true;
+            display(shown);
             controller.shoot(currentAngle(), shotSpeed());
         } catch (ParseException error) {
-            status.setText("Введите угол от −180 до 180°.");
+            shotStatus.showMessage("Введите угол от −180 до 180°.");
         }
     }
 
@@ -306,20 +353,41 @@ public final class BilliardsApp extends JFrame {
 
     private void display(BilliardsModel.State state) {
         shown = state;
+        if (state.moving()) shotPending = false;
+        if (!playing) return;
         refreshAim();
-        scoreboard.update(state);
-        boolean finished = state.scored() == 15 && !state.moving();
-        shoot.setEnabled(gallery == null && !state.moving() && !finished);
+        scoreboard.update(state, match);
+        boolean finished = match == null ? state.scored() == 15 && !state.moving() : match.winner() != null;
+        boolean ready = !resetPending && !shotPending && !state.moving();
+        shoot.setEnabled(ready && gallery == null && !finished && !state.cue().pocketed());
+        table.setAimEnabled(shoot.isEnabled());
         angle.setEnabled(shoot.isEnabled());
         speed.setEnabled(shoot.isEnabled());
-        skinPicker.setEnabled(!state.moving());
-        tablePicker.setEnabled(!state.moving());
-        stateLabel.setVisible(gallery == null);
-        stateLabel.setForeground(state.moving() ? StudioTheme.GOLD : StudioTheme.MINT);
-        stateLabel.setText(state.moving() ? "Шары движутся" : finished ? "Партия завершена" : "Готов к удару");
-        status.setText(gallery != null ? "Выберите оформление или вернитесь к игре."
-                : state.moving() ? "Следующий удар доступен после остановки."
-                : finished ? "Все прицельные шары забиты." : "ЛКМ — прицел. Белый пунктир — биток, мятная линия — прицельный шар.");
+        skinPicker.setEnabled(ready && match == null);
+        tablePicker.setEnabled(ready && match == null);
+        reset.setEnabled(!resetPending);
+        modePicker.setEnabled(!resetPending);
+        updateShotStatus(finished, state.moving());
+    }
+
+    private void updateShotStatus(boolean finished, boolean moving) {
+        String cueHelp = match == null ? null : "Кий — " + activeCue;
+        if (gallery != null) {
+            shotStatus.update(ShotStatusBar.State.WAITING, null, null, false,
+                    "Выберите оформление или вернитесь к игре.");
+        } else if (finished) {
+            String label = match == null ? "Партия завершена" : "Победитель — " + match.winner().label;
+            String detail = match == null ? "Все прицельные шары забиты." : "Партия завершена.";
+            shotStatus.update(ShotStatusBar.State.FINISHED, label, null, false, detail);
+        } else if (moving) {
+            shotStatus.update(ShotStatusBar.State.MOVING, "Шары движутся", cueHelp, false,
+                    "Следующий удар доступен после остановки.");
+        } else if (shoot.isEnabled()) {
+            String label = match == null ? "Готов к удару" : "Ходит " + match.turn().label.toLowerCase(RUSSIAN);
+            shotStatus.update(ShotStatusBar.State.READY, label, cueHelp, true, "");
+        } else {
+            shotStatus.update(ShotStatusBar.State.WAITING, "Подготовка стола", cueHelp, false, "");
+        }
     }
 
     private void showEvents() {
