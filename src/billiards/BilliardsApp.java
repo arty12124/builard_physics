@@ -4,6 +4,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -31,10 +32,9 @@ public final class BilliardsApp extends JFrame {
     private final SimulationController controller = new SimulationController();
     private final JSpinner angle = new JSpinner(new SpinnerNumberModel(0.0, -180.0, 180.0, 1.0));
     private final JSlider speed = new JSlider(JSlider.VERTICAL, 1, 45, 32);
+    private final JComboBox<CueSkin> skinPicker = StudioTheme.cuePicker();
     private final JLabel speedLabel = StudioTheme.label("", 23, Font.BOLD, StudioTheme.GOLD);
-    private final JLabel shots = StudioTheme.label("", 23, Font.BOLD, StudioTheme.TEXT);
-    private final JLabel score = StudioTheme.label("", 23, Font.BOLD, StudioTheme.TEXT);
-    private final JLabel time = StudioTheme.label("", 23, Font.BOLD, StudioTheme.TEXT);
+    private final Scoreboard scoreboard = new Scoreboard();
     private final JLabel stateLabel = StudioTheme.label("", 13, Font.BOLD, StudioTheme.MINT);
     private final JLabel status = StudioTheme.label("", 13, Font.PLAIN, StudioTheme.MUTED);
     private final JButton shoot = StudioTheme.button("Удар", true);
@@ -52,7 +52,14 @@ public final class BilliardsApp extends JFrame {
         content.add(header(), BorderLayout.NORTH);
         angle.setEditor(new JSpinner.NumberEditor(angle, "0.##"));
         StudioTheme.spinner(angle);
-        StudioTheme.cuePower(speed);
+        StudioTheme.cuePower(speed, this::selectedSkin);
+        skinPicker.setToolTipText(selectedSkin().detail);
+        skinPicker.addActionListener(event -> {
+            var skin = selectedSkin();
+            table.setSkin(skin);
+            skinPicker.setToolTipText(skin.detail);
+            speed.repaint();
+        });
         angle.getAccessibleContext().setAccessibleName("Угол удара, градусы");
         speed.getAccessibleContext().setAccessibleName("Вертикальная шкала силы удара, м/с");
         speed.setToolTipText("Потяните кий вниз, чтобы усилить удар.");
@@ -99,7 +106,7 @@ public final class BilliardsApp extends JFrame {
         updateSpeed();
         display(shown);
         pack();
-        setMinimumSize(new Dimension(820, 540));
+        setMinimumSize(new Dimension(820, 586));
         setLocationRelativeTo(null);
     }
 
@@ -109,24 +116,10 @@ public final class BilliardsApp extends JFrame {
         var identity = StudioTheme.panel(new BorderLayout(), StudioTheme.BACKGROUND);
         identity.add(title, BorderLayout.CENTER);
         identity.add(StudioTheme.label("Цифровая модель", 13, Font.PLAIN, StudioTheme.MUTED), BorderLayout.SOUTH);
-        var dashboard = StudioTheme.panel(new GridLayout(1, 3, 10, 0), StudioTheme.BACKGROUND);
-        dashboard.add(stat("Забито", score));
-        dashboard.add(stat("Удары", shots));
-        dashboard.add(stat("Время", time));
-        var header = StudioTheme.panel(new BorderLayout(24, 0), StudioTheme.BACKGROUND);
+        var header = StudioTheme.panel(new BorderLayout(12, 0), StudioTheme.BACKGROUND);
         header.add(identity, BorderLayout.WEST);
-        header.add(dashboard, BorderLayout.EAST);
+        header.add(scoreboard, BorderLayout.EAST);
         return header;
-    }
-
-    private static JPanel stat(String caption, JLabel value) {
-        var tile = StudioTheme.panel(new BorderLayout(0, 2), StudioTheme.SURFACE);
-        tile.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(StudioTheme.BORDER),
-                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
-        tile.setPreferredSize(new Dimension(118, 63));
-        tile.add(StudioTheme.label(caption, 12, Font.PLAIN, StudioTheme.MUTED), BorderLayout.NORTH);
-        tile.add(value, BorderLayout.CENTER);
-        return tile;
     }
 
     private JPanel controls(JButton reset, JButton trend, JButton events) {
@@ -159,6 +152,10 @@ public final class BilliardsApp extends JFrame {
         constraints.insets = new Insets(0, 0, 8, 0);
         rail.add(StudioTheme.label("Настройка удара", 19, Font.BOLD, StudioTheme.TEXT), constraints);
         rail.add(settings, constraints);
+        var appearance = StudioTheme.panel(new BorderLayout(10, 0), StudioTheme.SURFACE);
+        appearance.add(StudioTheme.label("Скин кия", 13, Font.PLAIN, StudioTheme.MUTED), BorderLayout.WEST);
+        appearance.add(skinPicker, BorderLayout.CENTER);
+        rail.add(appearance, constraints);
         rail.add(shoot, constraints);
         var gap = new GridBagConstraints();
         gap.gridx = 0;
@@ -175,6 +172,8 @@ public final class BilliardsApp extends JFrame {
 
     private double shotSpeed() { return speed.getValue() / 10.0; }
 
+    private CueSkin selectedSkin() { return (CueSkin) skinPicker.getSelectedItem(); }
+
     private void refreshAim() { table.show(shown, currentAngle(), shotSpeed()); }
 
     private void updateSpeed() {
@@ -185,13 +184,12 @@ public final class BilliardsApp extends JFrame {
     private void display(BilliardsModel.State state) {
         shown = state;
         refreshAim();
-        shots.setText(String.valueOf(state.shots()));
-        score.setText(state.scored() + " / 15");
-        time.setText(String.format(RUSSIAN, "%.2f с", state.time()));
+        scoreboard.update(state);
         boolean finished = state.scored() == 15 && !state.moving();
         shoot.setEnabled(!state.moving() && !finished);
         angle.setEnabled(shoot.isEnabled());
         speed.setEnabled(shoot.isEnabled());
+        skinPicker.setEnabled(!state.moving());
         stateLabel.setForeground(state.moving() ? StudioTheme.GOLD : StudioTheme.MINT);
         stateLabel.setText(state.moving() ? "Шары движутся" : finished ? "Партия завершена" : "Готов к удару");
         status.setText(state.moving() ? "Следующий удар доступен после остановки."

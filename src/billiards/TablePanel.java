@@ -1,6 +1,7 @@
 package billiards;
 
 import javax.swing.JPanel;
+import javax.swing.Timer;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -20,11 +21,6 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.function.DoubleConsumer;
 
 final class TablePanel extends JPanel {
-    private static final Color[] BALL_COLORS = {
-            new Color(0xf7f4e7), new Color(0xf0bf38), new Color(0x477bd3), new Color(0xd75043),
-            new Color(0x9e6fbb), new Color(0xee8a40), new Color(0x55a888), new Color(0x954842),
-            new Color(0x20292a)
-    };
     private static final double TURN_RADIUS = 0.42;
 
     private record CueDrag(int x, int y, double angle, double scale) {}
@@ -33,6 +29,9 @@ final class TablePanel extends JPanel {
     private double angle;
     private double speed;
     private CueDrag drag;
+    private CueSkin skin = CueSkin.CLASSIC;
+    private CueImpact impact;
+    private final Timer impactTimer = new Timer(16, event -> animateImpact());
     private final DoubleConsumer aim;
 
     TablePanel(BilliardsModel.State state, DoubleConsumer aim) {
@@ -66,11 +65,41 @@ final class TablePanel extends JPanel {
     }
 
     void show(BilliardsModel.State next, double radians, double speed) {
+        if (next.shots() < state.shots()) clearImpact();
+        if (next.moving() && next.shots() > state.shots()) {
+            clearImpact();
+            if (skin != CueSkin.CLASSIC) {
+                impact = new CueImpact(skin, next.cue());
+                impactTimer.start();
+            }
+        }
+        if (impact != null && next != state) impact.follow(next.cue());
         state = next;
         angle = radians;
         this.speed = speed;
         if (!canAim()) endDrag();
         repaint();
+    }
+
+    void setSkin(CueSkin skin) {
+        this.skin = skin;
+        repaint();
+    }
+
+    private void animateImpact() {
+        if (impact == null || impact.finished()) clearImpact();
+        repaint();
+    }
+
+    private void clearImpact() {
+        impact = null;
+        impactTimer.stop();
+    }
+
+    @Override
+    public void removeNotify() {
+        clearImpact();
+        super.removeNotify();
     }
 
     private double scale() {
@@ -148,6 +177,12 @@ final class TablePanel extends JPanel {
             g.fill(circle(pocket.x(), pocket.y(), BilliardsModel.POCKET_RADIUS));
         }
         if (canAim()) drawAim(g, state.cue());
+        if (impact != null) {
+            Graphics2D effect = (Graphics2D) g.create();
+            effect.clip(felt);
+            impact.paint(effect);
+            effect.dispose();
+        }
         for (var ball : state.balls()) {
             if (!ball.pocketed()) drawBall(g, ball, scale);
         }
@@ -186,14 +221,8 @@ final class TablePanel extends JPanel {
         double power = speed / BilliardsModel.MAX_SPEED;
 
         double tip = -BilliardsModel.RADIUS - 0.018 - 0.075 * power;
-        aimGraphics.setColor(new Color(0xa67247));
-        aimGraphics.setStroke(new BasicStroke(0.016f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        aimGraphics.draw(new Line2D.Double(tip - 0.40, 0, tip - 0.21, 0));
-        aimGraphics.setColor(new Color(0xdfba88));
-        aimGraphics.setStroke(new BasicStroke(0.010f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        aimGraphics.draw(new Line2D.Double(tip - 0.21, 0, tip, 0));
-        aimGraphics.setColor(new Color(0xffedc4));
-        aimGraphics.draw(new Line2D.Double(tip - 0.013, 0, tip, 0));
+        aimGraphics.translate(tip, 0);
+        skin.paint(aimGraphics);
         aimGraphics.dispose();
     }
 
@@ -220,7 +249,7 @@ final class TablePanel extends JPanel {
         double x = ball.x();
         double y = ball.y();
         int number = ball.number();
-        Color color = BALL_COLORS[number <= 8 ? number : number - 8];
+        Color color = StudioTheme.ballColor(number);
         g.setColor(new Color(0, 0, 0, 75));
         g.fill(circle(x + 0.006, y + 0.009, r));
         var sphere = circle(x, y, r);
