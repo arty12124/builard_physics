@@ -1,53 +1,20 @@
 package billiards;
 
-import javax.swing.BorderFactory;
 import javax.swing.JPanel;
-import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridLayout;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
+import java.util.Arrays;
 import java.util.function.Consumer;
 
-final class CueGallery extends JPanel {
-    private final javax.swing.JButton back = StudioTheme.button("К столу", false);
-
+final class CueGallery extends SkinGallery<CueSkin> {
     CueGallery(CueSkin selected, Consumer<CueSkin> choose, Runnable returnToTable) {
-        super(new BorderLayout(0, 18));
-        setBackground(StudioTheme.BACKGROUND);
-        var header = StudioTheme.panel(new BorderLayout(14, 0), StudioTheme.BACKGROUND);
-        header.add(StudioTheme.label("Выбор кия", 28, Font.BOLD, StudioTheme.TEXT), BorderLayout.WEST);
-        back.addActionListener(event -> returnToTable.run());
-        header.add(back, BorderLayout.EAST);
-        add(header, BorderLayout.NORTH);
-        var cards = StudioTheme.panel(new GridLayout(1, CueSkin.values().length, 12, 0), StudioTheme.BACKGROUND);
-        for (CueSkin skin : CueSkin.values()) cards.add(card(skin, skin == selected, choose));
-        add(cards, BorderLayout.CENTER);
-    }
-
-    void focusBack() { back.requestFocusInWindow(); }
-
-    private JPanel card(CueSkin skin, boolean selected, Consumer<CueSkin> choose) {
-        var card = StudioTheme.panel(new BorderLayout(0, 12), StudioTheme.SURFACE);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(selected ? skin.accent : StudioTheme.BORDER),
-                BorderFactory.createEmptyBorder(12, 12, 12, 12)));
-        var details = StudioTheme.panel(new BorderLayout(0, 4), StudioTheme.SURFACE);
-        details.add(StudioTheme.label(skin.toString(), 20, Font.BOLD, StudioTheme.TEXT), BorderLayout.NORTH);
-        details.add(StudioTheme.label("<html>" + skin.detail + "</html>", 12, Font.PLAIN, StudioTheme.MUTED),
-                BorderLayout.CENTER);
-        card.add(details, BorderLayout.NORTH);
-        card.add(new CuePreview(skin), BorderLayout.CENTER);
-        var button = StudioTheme.button(selected ? "Выбран" : "Выбрать", !selected);
-        button.setEnabled(!selected);
-        button.getAccessibleContext().setAccessibleName("Выбрать кий «" + skin + "»");
-        button.addActionListener(event -> choose.accept(skin));
-        card.add(button, BorderLayout.SOUTH);
-        return card;
+        super("Выбор кия", "кий", Arrays.stream(CueSkin.values())
+                .map(skin -> new Option<>(skin, skin.detail, skin.accent, new CuePreview(skin))).toList(),
+                selected, choose, returnToTable);
     }
 
     private static final class CuePreview extends JPanel {
