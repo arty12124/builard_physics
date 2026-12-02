@@ -1,25 +1,18 @@
 package billiards;
 
 import javax.swing.BorderFactory;
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
-import javax.swing.SwingConstants;
-import javax.swing.plaf.basic.BasicArrowButton;
-import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.plaf.basic.BasicSliderUI;
 import javax.swing.plaf.basic.BasicSpinnerUI;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -161,55 +154,7 @@ final class StudioTheme {
         spinner.setPreferredSize(new Dimension(spinner.getPreferredSize().width, 33));
     }
 
-    static JComboBox<CueSkin> cuePicker() {
-        var picker = new JComboBox<>(CueSkin.values());
-        picker.setFont(BODY);
-        picker.setBackground(CONTROL);
-        picker.setForeground(TEXT);
-        picker.setUI(new BasicComboBoxUI() {
-            @Override
-            protected JButton createArrowButton() {
-                return new BasicArrowButton(SwingConstants.SOUTH, CONTROL, BORDER, GOLD, BORDER);
-            }
-
-            @Override
-            public void paintCurrentValueBackground(Graphics graphics, Rectangle bounds, boolean focused) {
-                graphics.setColor(focused ? BORDER : CONTROL);
-                graphics.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-            }
-
-            @Override
-            public void paintCurrentValue(Graphics graphics, Rectangle bounds, boolean focused) {
-                if (!(picker.getSelectedItem() instanceof CueSkin skin)) return;
-                Graphics2D g = (Graphics2D) graphics.create();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int center = bounds.y + bounds.height / 2;
-                g.setColor(skin.accent);
-                g.fillOval(bounds.x + 10, center - 3, 7, 7);
-                g.setColor(picker.isEnabled() ? TEXT : MUTED);
-                g.setFont(BODY);
-                g.drawString(skin.toString(), bounds.x + 26, center + 5);
-                g.dispose();
-            }
-        });
-        picker.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                    boolean selected, boolean focused) {
-                super.getListCellRendererComponent(list, value, index, selected, focused);
-                setBackground(selected ? BORDER : CONTROL);
-                setForeground(TEXT);
-                setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
-                return this;
-            }
-        });
-        picker.setBorder(BorderFactory.createLineBorder(BORDER));
-        picker.setPreferredSize(new Dimension(136, 32));
-        picker.getAccessibleContext().setAccessibleName("Скин кия");
-        return picker;
-    }
-
-    static void cuePower(JSlider slider, Supplier<CueSkin> selectedSkin) {
+    static void cuePower(JSlider slider, Supplier<CueSkin> selectedSkin, Runnable strike) {
         slider.setOpaque(false);
         slider.setInverted(true);
         slider.setPreferredSize(new Dimension(60, 142));
@@ -222,12 +167,16 @@ final class StudioTheme {
             protected TrackListener createTrackListener(JSlider slider) {
                 return new TrackListener() {
                     private int grabOffset;
+                    private int pressY;
+                    private boolean grabbedCue;
 
                     @Override
                     public void mousePressed(MouseEvent event) {
                         if (!slider.isEnabled() || event.getButton() != MouseEvent.BUTTON1) return;
                         slider.requestFocusInWindow();
-                        grabOffset = thumbRect.contains(event.getPoint()) ? event.getY() - thumbCenter() : 0;
+                        pressY = event.getY();
+                        grabbedCue = thumbRect.contains(event.getPoint());
+                        grabOffset = grabbedCue ? pressY - thumbCenter() : 0;
                         slider.setValueIsAdjusting(true);
                         slider.setValue(valueForYPosition(event.getY() - grabOffset));
                     }
@@ -241,7 +190,11 @@ final class StudioTheme {
 
                     @Override
                     public void mouseReleased(MouseEvent event) {
-                        if (event.getButton() == MouseEvent.BUTTON1) slider.setValueIsAdjusting(false);
+                        if (event.getButton() != MouseEvent.BUTTON1) return;
+                        boolean releaseStrike = grabbedCue && slider.isEnabled() && event.getY() - pressY >= 9;
+                        grabbedCue = false;
+                        slider.setValueIsAdjusting(false);
+                        if (releaseStrike) strike.run();
                     }
                 };
             }

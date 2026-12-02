@@ -29,6 +29,7 @@ final class CueImpact {
     private final CueSkin skin;
     private final double launchX;
     private final double launchY;
+    private final double launchAngle;
     private final double intensity;
     private final long started = System.nanoTime();
     private final ArrayDeque<TrailMark> trail = new ArrayDeque<>();
@@ -42,6 +43,7 @@ final class CueImpact {
         launchX = cue.x();
         launchY = cue.y();
         heading = Math.atan2(cue.vy(), cue.vx());
+        launchAngle = heading;
         intensity = 0.65 + 0.35 * cue.speed() / BilliardsModel.MAX_SPEED;
         trail.add(new TrailMark(launchX, launchY, 0));
         var random = new SplittableRandom();
@@ -74,11 +76,29 @@ final class CueImpact {
         if (skin == CueSkin.DRAGON) {
             drawFireTrail(g, age);
             pulse(g, age, FIRE, AMBER);
+            if (age < DragonMaw.DURATION) {
+                Graphics2D apparition = (Graphics2D) g.create();
+                apparition.translate(launchX, launchY);
+                apparition.rotate(launchAngle);
+                DragonMaw.paint(apparition, age, intensity);
+                if (age < 0.24) {
+                    apparition.translate(-0.042 - 0.16 * age, 0);
+                    CueSkin.DRAGON.paint(apparition);
+                }
+                apparition.dispose();
+            }
             drawSparks(g, age, AMBER, FIRE_CORE);
             if (!cue.pocketed() && age < FLAME_DURATION) drawFlame(g, age);
         } else {
             drawChargeTrail(g, age);
             pulse(g, age, PLASMA, ION);
+            if (age < CyborgCannon.DURATION) {
+                Graphics2D apparition = (Graphics2D) g.create();
+                apparition.translate(launchX, launchY);
+                apparition.rotate(launchAngle);
+                CyborgCannon.paint(apparition, age, intensity);
+                apparition.dispose();
+            }
             drawSparks(g, age, PLASMA, ION);
             if (!cue.pocketed() && age < 0.49) drawArcs(g, age);
         }
