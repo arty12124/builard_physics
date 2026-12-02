@@ -41,6 +41,9 @@ final class StudioTheme {
             new Color(0x9e6fbb), new Color(0xee8a40), new Color(0x55a888), new Color(0x954842),
             new Color(0x20292a)
     };
+    private static final Color[] POWER_COLORS = {
+            new Color(0x66df94), new Color(0xa6e36c), new Color(0xffcb58), new Color(0xff6059)
+    };
 
     private StudioTheme() {}
 
@@ -212,10 +215,7 @@ final class StudioTheme {
                 g.drawRoundRect(x - 24, top, 48, height, 15, 15);
                 g.setColor(BORDER);
                 g.fillRoundRect(x - 15, trackRect.y, 3, trackRect.height, 3, 3);
-                for (int tick = 0; tick <= 8; tick++) {
-                    int y = trackRect.y + tick * (trackRect.height - 1) / 8;
-                    g.drawLine(x + 13, y, x + (tick % 2 == 0 ? 20 : 16), y);
-                }
+                paintPowerScale(g, x);
                 g.setColor(slider.isEnabled() ? selectedSkin.get().accent : MUTED);
                 g.fillRoundRect(x - 15, trackRect.y, 3, Math.max(1, thumbCenter() - trackRect.y + 1), 3, 3);
                 g.dispose();
@@ -241,7 +241,40 @@ final class StudioTheme {
             public void paintFocus(Graphics graphics) {}
 
             private int thumbCenter() { return thumbRect.y + thumbRect.height / 2; }
+
+            private void paintPowerScale(Graphics2D g, int x) {
+                int trackEnd = trackRect.y + trackRect.height - 1;
+                int marker = Math.clamp(thumbCenter(), trackRect.y, trackEnd);
+                boolean enabled = slider.isEnabled();
+                for (int tick = 0; tick <= 8; tick++) {
+                    double fraction = tick / 8.0;
+                    int y = trackRect.y + (int) Math.round(fraction * (trackEnd - trackRect.y));
+                    boolean lit = enabled && y <= marker;
+                    g.setColor(lit ? powerColor(fraction) : BORDER);
+                    g.setStroke(new BasicStroke(lit ? 1.7f : 1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g.drawLine(x + (tick % 2 == 0 ? 12 : 15), y, x + 20, y);
+                }
+                if (!enabled) return;
+                double power = (slider.getValue() - slider.getMinimum())
+                        / (double) (slider.getMaximum() - slider.getMinimum());
+                g.setColor(powerColor(power));
+                g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.drawLine(x + 10, marker, x + 20, marker);
+            }
         });
+        slider.addChangeListener(event -> slider.repaint());
+    }
+
+    private static Color powerColor(double power) {
+        double position = Math.clamp(power, 0, 1) * (POWER_COLORS.length - 1);
+        int index = Math.min((int) position, POWER_COLORS.length - 2);
+        var low = POWER_COLORS[index];
+        var high = POWER_COLORS[index + 1];
+        double mix = position - index;
+        return new Color(
+                (int) Math.round(low.getRed() + (high.getRed() - low.getRed()) * mix),
+                (int) Math.round(low.getGreen() + (high.getGreen() - low.getGreen()) * mix),
+                (int) Math.round(low.getBlue() + (high.getBlue() - low.getBlue()) * mix));
     }
 
     static void scroll(JScrollPane scroll) {

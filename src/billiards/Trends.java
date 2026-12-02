@@ -77,6 +77,14 @@ final class Trends {
         return series == null ? List.of() : List.copyOf(series);
     }
 
+    double duration() {
+        double end = 0;
+        for (var series : data.values()) {
+            if (!series.isEmpty()) end = Math.max(end, series.getLast().time());
+        }
+        return end;
+    }
+
     void save(Path path) throws IOException {
         Path temporary = Files.createTempFile(path.toAbsolutePath().getParent(), ".billiards-", ".tmp");
         try {
