@@ -1,0 +1,77 @@
+<h1 align="center">Billiards</h1>
+<p align="center">
+  <a href="README.md">Русский</a> · <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+</p>
+<p align="center">
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><strong>Download the game</strong></a> · <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0">Release v1.7.0</a> · <a href="https://t.me/artysolo">Telegram @artysolo</a>
+</p>
+
+A Java pool game for solo practice and local eight-ball. Review completed shots in the built-in charts. The game’s controls are labeled in Russian.
+
+![The v1.7.0 start menu with mode selection on the left and a break demonstration on the right](docs/screenshots/v1.7.0/start-menu.png)
+
+[Quick start](#quick-start) · [Controls](#controls) · [Two players](#two-players) · [Shot charts](#shot-charts) · [Watch the menu animation](https://github.com/arty12124/builard_physics/releases/download/v1.7.0/club-menu.gif)
+
+## Quick start
+
+1. Install [Java 21 or later](https://adoptium.net/temurin/releases/?version=21).
+2. Download [billiards-v1.7.0.jar](https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar).
+3. Open a terminal in your downloads folder and run the game.
+
+~~~sh
+java -jar billiards-v1.7.0.jar
+~~~
+
+Choose **Играть одному** for solo practice or **Играть вдвоём** for a local match. You can stop or replay the break demonstration.
+
+## Controls
+
+![Solo practice in v1.7.0, with aiming guides and the color-coded power scale on the right](docs/screenshots/v1.7.0/solo-match.png)
+
+| Action | How |
+| --- | --- |
+| **Aim** | Hold the left mouse button on the felt and drag across the cue. You can also enter the angle directly. |
+| **Shoot** | Pull the cue down on the right-hand scale and release. Green marks indicate low power and red marks indicate high power. |
+| **Set power separately** | Click the scale, then press **Удар** or **Enter**. |
+
+**Aiming guides.** Gold marks the cue ball's path to first contact. The white dashed line and the mint line show the approximate paths of the cue ball and object ball after contact.
+
+**Solo practice.** Pocket all 15 object balls. Use the in-game galleries to change the cue and table. Toggle miss and pocket animations under **Настройки → Показывать результаты ударов**.
+
+## Two players
+
+![A local match on the Sakura table, with separate sets of solids and stripes on the scoreboard](docs/screenshots/v1.7.0/two-player-match.png)
+
+- **Before the match**, pick a cue for each player and a shared table. Those choices stay fixed until the match ends.
+- **Player 1** plays solids 1–7. **Player 2** plays stripes 9–15. Pocketing an opponent’s ball counts toward their group.
+- **Keep your turn** if you pocket a ball from your group and the cue ball stays on the table. Otherwise the turn passes once the balls stop.
+- **To win**, clear your seven balls, then pocket the eight on a separate shot. Pocket the eight early or scratch on the eight and your opponent wins.
+
+**Новая партия** resets the score. **Режим игры** returns to the start menu.
+
+## Shot charts
+
+![Shot charts in v1.7.0 after a break, with shot history, summary and graphs](docs/screenshots/v1.7.0/trends.png)
+
+Open **Тренды** after the balls stop. The current match keeps its last 30 completed shots. Select one, toggle the measurements you want to see, and hover over the chart to read a sample. Save a recording as a `.bil` file to open it again later.
+
+**События** opens a log of ball collisions, cushion rebounds, and pockets.
+
+<details>
+<summary>Build instructions, tests, and physics</summary>
+
+On Windows, use JDK 21 or later on `PATH` or in `JAVA_HOME`.
+
+~~~powershell
+.\run.cmd          # build and run
+.\run.cmd build    # build the JAR in build
+.\run.cmd test     # run the model checks
+~~~
+
+In IntelliJ IDEA, mark `src` as Sources Root and run `billiards.BilliardsApp`.
+
+The model runs at a fixed **1/240-second** step. It simulates elastic ball collisions, cushion rebounds, pockets, and friction at **0.32 m/s²**. Motion is two-dimensional without spin.
+
+[Coursework report in Russian](%D0%9A%D1%83%D1%80%D1%81%D0%BE%D0%B2%D0%B0%D1%8F%20%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%B0%20%E2%80%94%20%D0%A6%D0%B8%D1%84%D1%80%D0%BE%D0%B2%D0%B0%D1%8F%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D1%8C%20%D0%B8%D0%B3%D1%80%D1%8B%20%D0%B2%20%D0%B1%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.docx) · [Physics model](src/billiards/BilliardsModel.java) · [Model checks](test/billiards/ModelChecks.java)
+
+</details>
