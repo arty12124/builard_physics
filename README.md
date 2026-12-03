@@ -1,16 +1,20 @@
-<h1 align="center">Бильярд</h1>
+<h1 align="center"><img src="docs/readme/billiards-logo.gif" width="336" height="86" alt="Бильярд"></h1>
 <p align="center">
-  <strong>Русский</strong> · <a href="README.en.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-ru.png" width="148" height="42" alt="Скачать игру"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0"><img src="docs/readme/release-ru.png" width="134" height="42" alt="Релиз v1.7.0"></a>
+  <a href="https://t.me/artysolo"><img src="docs/readme/telegram.png" width="152" height="42" alt="Telegram @artysolo"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><strong>Скачать игру</strong></a> · <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0">Релиз v1.7.0</a> · <a href="https://t.me/artysolo">Telegram @artysolo</a>
+  <img src="docs/readme/language-ru-active.png" width="78" height="30" alt="Русский">
+  <a href="README.en.md"><img src="docs/readme/language-en.png" width="76" height="30" alt="English"></a>
+  <a href="README.zh-CN.md"><img src="docs/readme/language-zh.png" width="81" height="30" alt="简体中文"></a>
 </p>
 
 Бильярд на Java. Тренируй удары в одиночку, сыграй в восьмёрку вдвоём за одним компьютером или разбери удар по графикам.
 
-![Стартовое меню v1.7.0. Слева выбор режима, справа бильярдный стол с демонстрацией разбоя](docs/screenshots/v1.7.0/start-menu.png)
+![Стартовое меню v1.7.0. Слева выбор режима, справа бильярдный стол с демонстрацией разбоя](docs/screenshots/club-menu.gif)
 
-[Быстрый запуск](#быстрый-запуск) · [Управление](#управление) · [Игра вдвоём](#игра-вдвоём) · [Тренды](#тренды) · [Анимация меню](https://github.com/arty12124/builard_physics/releases/download/v1.7.0/club-menu.gif)
+[Быстрый запуск](#быстрый-запуск) · [Управление](#управление) · [Игра вдвоём](#игра-вдвоём) · [Тренды](#тренды) · [Эффекты](#эффекты)
 
 ## Быстрый запуск
 
@@ -56,6 +60,33 @@ java -jar billiards-v1.7.0.jar
 Открой **Тренды** после остановки шаров. В истории текущей партии доступны последние 30 завершённых ударов. Выбери удар, включи нужные показатели и наведи курсор на график, чтобы увидеть отсчёт. Запись можно сохранить в `.bil` и открыть позже.
 
 Окно **События** показывает журнал столкновений, отскоков и попаданий в лузы.
+
+## Эффекты
+
+### Кий «Дракон»
+
+![Кий «Дракон» выпускает пламя при ударе](docs/screenshots/dragon-maw.gif)
+
+<details>
+<summary>Кий «Киборг», стол «Сакура» и результаты удара</summary>
+
+#### Кий «Киборг»
+
+![Кий «Киборг»](docs/screenshots/cyborg-cannon.gif)
+
+#### Лепестки на столе «Сакура»
+
+![Лепестки на столе «Сакура»](docs/screenshots/table-sakura-motion.gif)
+
+#### Вылет забитого шара
+
+![Вылет забитого шара](docs/screenshots/pocket-ball-rise.gif)
+
+#### Анимация «МИМО»
+
+![Анимация «МИМО»](docs/screenshots/miss-lettering.gif)
+
+</details>
 
 <details>
 <summary>Сборка, проверки и физическая модель</summary>

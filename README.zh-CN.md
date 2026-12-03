@@ -1,16 +1,20 @@
-<h1 align="center">台球</h1>
+<h1 align="center"><img src="docs/readme/billiards-logo.gif" width="336" height="86" alt="台球"></h1>
 <p align="center">
-  <a href="README.md">Русский</a> · <a href="README.en.md">English</a> · <strong>简体中文</strong>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0"><img src="docs/readme/release-zh.png" width="134" height="42" alt="v1.7.0 发布页"></a>
+  <a href="https://t.me/artysolo"><img src="docs/readme/telegram.png" width="152" height="42" alt="Telegram @artysolo"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><strong>下载游戏</strong></a> · <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0">v1.7.0 发布页</a> · <a href="https://t.me/artysolo">Telegram @artysolo</a>
+  <a href="README.md"><img src="docs/readme/language-ru.png" width="78" height="30" alt="Русский"></a>
+  <a href="README.en.md"><img src="docs/readme/language-en.png" width="76" height="30" alt="English"></a>
+  <img src="docs/readme/language-zh-active.png" width="81" height="30" alt="简体中文">
 </p>
 
 一款用 Java 编写的台球游戏。可以单人练球、在同一台电脑上双人打八球，也可以通过图表复盘每次击球。游戏内的按钮使用俄语。
 
-![v1.7.0 的启动菜单，左侧选择模式，右侧演示开球](docs/screenshots/v1.7.0/start-menu.png)
+![v1.7.0 的启动菜单，左侧选择模式，右侧演示开球](docs/screenshots/club-menu.gif)
 
-[快速开始](#快速开始) · [操作方法](#操作方法) · [双人对局](#双人对局) · [击球图表](#击球图表) · [观看菜单动画](https://github.com/arty12124/builard_physics/releases/download/v1.7.0/club-menu.gif)
+[快速开始](#快速开始) · [操作方法](#操作方法) · [双人对局](#双人对局) · [击球图表](#击球图表) · [游戏特效](#游戏特效)
 
 ## 快速开始
 
@@ -56,6 +60,33 @@ java -jar billiards-v1.7.0.jar
 等球停稳后打开 **Тренды**。游戏保留当前对局最近 30 次已完成的击球。选择一条记录，开启想看的指标，将鼠标移到图表上即可查看采样值。也可以将记录保存为 `.bil` 文件，之后重新打开。
 
 **События** 会打开碰撞、碰库和落袋事件的日志。
+
+## 游戏特效
+
+### 龙焰球杆
+
+![龙焰球杆击球时喷出火焰](docs/screenshots/dragon-maw.gif)
+
+<details>
+<summary>机械球杆、樱花球桌与击球反馈</summary>
+
+#### 机械球杆
+
+![机械球杆](docs/screenshots/cyborg-cannon.gif)
+
+#### 樱花球桌上的飘落花瓣
+
+![樱花球桌上的飘落花瓣](docs/screenshots/table-sakura-motion.gif)
+
+#### 进球动画
+
+![进球动画](docs/screenshots/pocket-ball-rise.gif)
+
+#### 未进球动画
+
+![未进球动画](docs/screenshots/miss-lettering.gif)
+
+</details>
 
 <details>
 <summary>构建、测试与物理模型</summary>

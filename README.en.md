@@ -1,16 +1,20 @@
-<h1 align="center">Billiards</h1>
+<h1 align="center"><img src="docs/readme/billiards-logo.gif" width="336" height="86" alt="Billiards"></h1>
 <p align="center">
-  <a href="README.md">Русский</a> · <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0"><img src="docs/readme/release-en.png" width="134" height="42" alt="Release v1.7.0"></a>
+  <a href="https://t.me/artysolo"><img src="docs/readme/telegram.png" width="152" height="42" alt="Telegram @artysolo"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><strong>Download the game</strong></a> · <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0">Release v1.7.0</a> · <a href="https://t.me/artysolo">Telegram @artysolo</a>
+  <a href="README.md"><img src="docs/readme/language-ru.png" width="78" height="30" alt="Русский"></a>
+  <img src="docs/readme/language-en-active.png" width="76" height="30" alt="English">
+  <a href="README.zh-CN.md"><img src="docs/readme/language-zh.png" width="81" height="30" alt="简体中文"></a>
 </p>
 
 A Java pool game for solo practice and local eight-ball. Review completed shots in the built-in charts. The game’s controls are labeled in Russian.
 
-![The v1.7.0 start menu with mode selection on the left and a break demonstration on the right](docs/screenshots/v1.7.0/start-menu.png)
+![The v1.7.0 start menu with mode selection on the left and a break demonstration on the right](docs/screenshots/club-menu.gif)
 
-[Quick start](#quick-start) · [Controls](#controls) · [Two players](#two-players) · [Shot charts](#shot-charts) · [Watch the menu animation](https://github.com/arty12124/builard_physics/releases/download/v1.7.0/club-menu.gif)
+[Quick start](#quick-start) · [Controls](#controls) · [Two players](#two-players) · [Shot charts](#shot-charts) · [Effects](#effects)
 
 ## Quick start
 
@@ -56,6 +60,33 @@ Choose **Играть одному** for solo practice or **Играть вдв�
 Open **Тренды** after the balls stop. The current match keeps its last 30 completed shots. Select one, toggle the measurements you want to see, and hover over the chart to read a sample. Save a recording as a `.bil` file to open it again later.
 
 **События** opens a log of ball collisions, cushion rebounds, and pockets.
+
+## Effects
+
+### Dragon cue
+
+![The Dragon cue sends out a burst of flame on impact](docs/screenshots/dragon-maw.gif)
+
+<details>
+<summary>Cyborg cue, Sakura table, and shot feedback</summary>
+
+#### Cyborg cue
+
+![Cyborg cue](docs/screenshots/cyborg-cannon.gif)
+
+#### Petals on the Sakura table
+
+![Petals on the Sakura table](docs/screenshots/table-sakura-motion.gif)
+
+#### Pocketed ball animation
+
+![Pocketed ball animation](docs/screenshots/pocket-ball-rise.gif)
+
+#### Miss animation
+
+![Miss animation](docs/screenshots/miss-lettering.gif)
+
+</details>
 
 <details>
 <summary>Build instructions, tests, and physics</summary>
