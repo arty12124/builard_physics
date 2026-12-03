@@ -262,7 +262,7 @@ final class TablePanel extends JPanel {
         g.draw(circle(end.x(), end.y(), 0.010));
     }
 
-    private static void drawBall(Graphics2D g, BilliardsModel.BallView ball, double scale) {
+    static void drawBall(Graphics2D g, BilliardsModel.BallView ball, double scale) {
         double r = BilliardsModel.RADIUS;
         double x = ball.x();
         double y = ball.y();

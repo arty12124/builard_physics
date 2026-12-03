@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 
 final class MatchMenu extends JPanel {
     private final Consumer<LocalMatch.Setup> start;
+    private final WelcomeMenu welcome;
     private CueSkin firstCue = CueSkin.CLASSIC;
     private CueSkin secondCue = CueSkin.CLASSIC;
     private TableSkin table = TableSkin.CLASSIC;
@@ -18,21 +19,12 @@ final class MatchMenu extends JPanel {
         super(new BorderLayout());
         this.start = start;
         setBackground(StudioTheme.BACKGROUND);
-        setBorder(BorderFactory.createEmptyBorder(22, 24, 16, 24));
+        welcome = new WelcomeMenu(() -> start.accept(null), this::showSetup);
         showModes();
     }
 
     void showModes() {
-        var solo = StudioTheme.button("Играть одному", true);
-        solo.addActionListener(event -> start.accept(null));
-        var duo = StudioTheme.button("Играть вдвоём", true);
-        duo.addActionListener(event -> showSetup());
-        var modes = StudioTheme.panel(new GridLayout(1, 2, 16, 0), StudioTheme.BACKGROUND);
-        modes.add(card("Одиночная игра", "Тренируй удары и забивай все 15 шаров.",
-                new TableGallery.TablePreview(TableSkin.CLASSIC), solo));
-        modes.add(card("На двоих", "Один компьютер, общий стол и две группы шаров.",
-                new TableGallery.TablePreview(table), duo));
-        showPage(new BilliardsMark("Выбери режим игры", false), modes, null);
+        replace(welcome);
     }
 
     private void showSetup() {
@@ -79,12 +71,14 @@ final class MatchMenu extends JPanel {
 
     private void showGallery(SkinGallery<?> gallery) {
         gallery.backToSetup();
+        gallery.setBorder(BorderFactory.createEmptyBorder(22, 24, 16, 24));
         replace(gallery);
         gallery.focusBack();
     }
 
     private void showPage(JPanel header, JPanel cards, JPanel footer) {
         var page = StudioTheme.panel(new BorderLayout(0, 19), StudioTheme.BACKGROUND);
+        page.setBorder(BorderFactory.createEmptyBorder(22, 24, 16, 24));
         page.add(header, BorderLayout.NORTH);
         page.add(cards, BorderLayout.CENTER);
         if (footer != null) page.add(footer, BorderLayout.SOUTH);
