@@ -31,6 +31,8 @@ A Java pool game for solo practice and local eight-ball. Review completed shots 
 
 Open a terminal in your downloads folder and run the command.
 
+![The launch command is typed in the terminal, then the game menu opens](docs/readme/launch-demo.gif)
+
 ~~~sh
 java -jar billiards-v1.7.0.jar
 ~~~

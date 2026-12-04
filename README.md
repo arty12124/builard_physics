@@ -31,6 +31,8 @@
 
 Открой терминал в папке загрузки и выполни команду.
 
+![Команда запуска набирается в терминале, затем открывается меню игры](docs/readme/launch-demo.gif)
+
 ~~~sh
 java -jar billiards-v1.7.0.jar
 ~~~
@@ -151,6 +153,8 @@ A Java pool game for solo practice and local eight-ball. Review completed shots 
 
 Open a terminal in your downloads folder and run the command.
 
+![The launch command is typed in the terminal, then the game menu opens](docs/readme/launch-demo.gif)
+
 ~~~sh
 java -jar billiards-v1.7.0.jar
 ~~~
@@ -270,6 +274,8 @@ The model runs at a fixed **1/240-second** step. It simulates elastic ball colli
 </p>
 
 在下载目录打开终端，运行以下命令。
+
+![在终端输入启动命令后，游戏菜单打开](docs/readme/launch-demo.gif)
 
 ~~~sh
 java -jar billiards-v1.7.0.jar

@@ -31,6 +31,8 @@
 
 在下载目录打开终端，运行以下命令。
 
+![在终端输入启动命令后，游戏菜单打开](docs/readme/launch-demo.gif)
+
 ~~~sh
 java -jar billiards-v1.7.0.jar
 ~~~
