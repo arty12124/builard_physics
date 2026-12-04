@@ -43,11 +43,16 @@ java -jar billiards-v1.7.0.jar
 
 ![Одиночная игра v1.7.0. На сукне видны линии прицела, справа — цветная шкала силы](docs/screenshots/v1.7.0/solo-match.png)
 
-| Действие | Как сделать | Демонстрация |
-| --- | --- | --- |
-| **Прицелиться** | Зажми левую кнопку мыши на сукне и потяни поперёк кия. Угол можно ввести вручную. | ![Наведение прицела мышью](docs/readme/control-aim.gif) |
-| **Ударить** | Потяни кий на правой шкале вниз и отпусти. Зелёные риски показывают слабый удар, красные — сильный. | ![Натяжение кия и удар](docs/readme/control-pull.gif) |
-| **Задать силу отдельно** | Щёлкни по шкале, затем нажми **Удар** или **Enter**. | ![Выбор силы щелчком и кнопка «Удар»](docs/readme/control-set.gif) |
+![Управление](docs/readme/controls-card-ru.gif)
+
+<details>
+<summary>Текстовая инструкция</summary>
+
+- **Прицелиться**. Зажми левую кнопку мыши на сукне и потяни поперёк кия. Угол можно ввести вручную.
+- **Ударить**. Потяни кий на правой шкале вниз и отпусти. Зелёные риски показывают слабый удар, красные — сильный.
+- **Задать силу отдельно**. Щёлкни по шкале, затем нажми **Удар** или **Enter**.
+
+</details>
 
 **Линии прицела.** Золотая — путь битка до первого контакта. Белый пунктир и мятная линия — примерные направления битка и прицельного шара после контакта.
 
@@ -165,11 +170,16 @@ Choose **Играть одному** for solo practice or **Играть вдв�
 
 ![Solo practice in v1.7.0, with aiming guides and the color-coded power scale on the right](docs/screenshots/v1.7.0/solo-match.png)
 
-| Action | How | Demo |
-| --- | --- | --- |
-| **Aim** | Hold the left mouse button on the felt and drag across the cue. You can also enter the angle directly. | ![Aim by dragging the mouse](docs/readme/control-aim.gif) |
-| **Shoot** | Pull the cue down on the right-hand scale and release. Green marks indicate low power and red marks indicate high power. | ![Pull and release the cue](docs/readme/control-pull.gif) |
-| **Set power separately** | Click the scale, then press **Удар** or **Enter**. | ![Click to set power, then shoot](docs/readme/control-set.gif) |
+![Controls](docs/readme/controls-card-en.gif)
+
+<details>
+<summary>Text instructions</summary>
+
+- **Aim**. Hold the left mouse button on the felt and drag across the cue. You can also enter the angle directly.
+- **Shoot**. Pull the cue down on the right-hand scale and release. Green marks indicate low power and red marks indicate high power.
+- **Set power separately**. Click the scale, then press **Удар** or **Enter**.
+
+</details>
 
 **Aiming guides.** Gold marks the cue ball's path to first contact. The white dashed line and the mint line show the approximate paths of the cue ball and object ball after contact.
 
@@ -287,11 +297,16 @@ java -jar billiards-v1.7.0.jar
 
 ![v1.7.0 单人练习界面，桌面显示瞄准线，右侧是彩色力度刻度](docs/screenshots/v1.7.0/solo-match.png)
 
-| 动作 | 操作 | 演示 |
-| --- | --- | --- |
-| **瞄准** | 在台面上按住鼠标左键，沿球杆的横向拖动。也可以直接输入角度。 | ![拖动鼠标瞄准](docs/readme/control-aim.gif) |
-| **击球** | 在右侧刻度上向下拉动球杆，然后松开。绿色表示力度较小，红色表示力度较大。 | ![下拉球杆再松开击球](docs/readme/control-pull.gif) |
-| **单独设定力度** | 点击力度刻度，再点击 **Удар** 或按 **Enter**。 | ![点击选择力度再击球](docs/readme/control-set.gif) |
+![操作方法](docs/readme/controls-card-zh.gif)
+
+<details>
+<summary>文字说明</summary>
+
+- **瞄准**. 在台面上按住鼠标左键，沿球杆的横向拖动。也可以直接输入角度。
+- **击球**. 在右侧刻度上向下拉动球杆，然后松开。绿色表示力度较小，红色表示力度较大。
+- **单独设定力度**. 点击力度刻度，再点击 **Удар** 或按 **Enter**。
+
+</details>
 
 **瞄准线。** 金色线显示母球第一次碰撞前的路径。白色虚线和浅绿色线分别表示碰撞后母球和目标球的大致走向。
 
