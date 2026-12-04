@@ -14,13 +14,22 @@ A Java pool game for solo practice and local eight-ball. Review completed shots 
 
 ![The v1.7.0 start menu with mode selection on the left and a break demonstration on the right](docs/screenshots/club-menu.gif)
 
-[Quick start](#quick-start) · [Controls](#controls) · [Two players](#two-players) · [Shot charts](#shot-charts) · [Effects](#effects)
+<p>
+  <a href="#quick-start"><img src="docs/readme/nav-start-en.png" width="90" height="34" alt="Quick start"></a>
+  <a href="#controls"><img src="docs/readme/nav-controls-en.png" width="80" height="34" alt="Controls"></a>
+  <a href="#two-players"><img src="docs/readme/nav-two-player-en.png" width="97" height="34" alt="Two players"></a>
+  <a href="#shot-charts"><img src="docs/readme/nav-charts-en.png" width="92" height="34" alt="Shot charts"></a>
+  <a href="#effects"><img src="docs/readme/nav-effects-en.png" width="80" height="34" alt="Effects"></a>
+</p>
 
 ## Quick start
 
-1. Install [Java 21 or later](https://adoptium.net/temurin/releases/?version=21).
-2. Download [billiards-v1.7.0.jar](https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar).
-3. Open a terminal in your downloads folder and run the game.
+<p>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
+  <a href="https://adoptium.net/temurin/releases/?version=21"><img src="docs/readme/java-en.png" width="101" height="42" alt="Get Java 21+"></a>
+</p>
+
+Open a terminal in your downloads folder and run the command.
 
 ~~~sh
 java -jar billiards-v1.7.0.jar

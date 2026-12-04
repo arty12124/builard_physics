@@ -14,13 +14,22 @@
 
 ![v1.7.0 的启动菜单，左侧选择模式，右侧演示开球](docs/screenshots/club-menu.gif)
 
-[快速开始](#快速开始) · [操作方法](#操作方法) · [双人对局](#双人对局) · [击球图表](#击球图表) · [游戏特效](#游戏特效)
+<p>
+  <a href="#快速开始"><img src="docs/readme/nav-start-zh.png" width="80" height="34" alt="快速开始"></a>
+  <a href="#操作方法"><img src="docs/readme/nav-controls-zh.png" width="80" height="34" alt="操作方法"></a>
+  <a href="#双人对局"><img src="docs/readme/nav-two-player-zh.png" width="80" height="34" alt="双人对局"></a>
+  <a href="#击球图表"><img src="docs/readme/nav-charts-zh.png" width="80" height="34" alt="击球图表"></a>
+  <a href="#游戏特效"><img src="docs/readme/nav-effects-zh.png" width="80" height="34" alt="游戏特效"></a>
+</p>
 
 ## 快速开始
 
-1. 安装 [Java 21 或更新版本](https://adoptium.net/temurin/releases/?version=21)。
-2. 下载 [billiards-v1.7.0.jar](https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar)。
-3. 在下载目录打开终端，运行以下命令。
+<p>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
+  <a href="https://adoptium.net/temurin/releases/?version=21"><img src="docs/readme/java-zh.png" width="115" height="42" alt="下载 Java 21+"></a>
+</p>
+
+在下载目录打开终端，运行以下命令。
 
 ~~~sh
 java -jar billiards-v1.7.0.jar
