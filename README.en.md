@@ -43,11 +43,11 @@ Choose **Играть одному** for solo practice or **Играть вдв�
 
 ![Solo practice in v1.7.0, with aiming guides and the color-coded power scale on the right](docs/screenshots/v1.7.0/solo-match.png)
 
-| Action | How |
-| --- | --- |
-| **Aim** | Hold the left mouse button on the felt and drag across the cue. You can also enter the angle directly. |
-| **Shoot** | Pull the cue down on the right-hand scale and release. Green marks indicate low power and red marks indicate high power. |
-| **Set power separately** | Click the scale, then press **Удар** or **Enter**. |
+| Action | How | Demo |
+| --- | --- | --- |
+| **Aim** | Hold the left mouse button on the felt and drag across the cue. You can also enter the angle directly. | ![Aim by dragging the mouse](docs/readme/control-aim.gif) |
+| **Shoot** | Pull the cue down on the right-hand scale and release. Green marks indicate low power and red marks indicate high power. | ![Pull and release the cue](docs/readme/control-pull.gif) |
+| **Set power separately** | Click the scale, then press **Удар** or **Enter**. | ![Click to set power, then shoot](docs/readme/control-set.gif) |
 
 **Aiming guides.** Gold marks the cue ball's path to first contact. The white dashed line and the mint line show the approximate paths of the cue ball and object ball after contact.
 
