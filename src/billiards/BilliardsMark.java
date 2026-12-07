@@ -43,7 +43,7 @@ final class BilliardsMark extends JPanel {
         getAccessibleContext().setAccessibleName("Бильярд. " + subtitle);
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
-            if (isShowing()) {
+            if (isShowing() && !Boolean.getBoolean("billiards.reduceMotion")) {
                 animationStart = System.nanoTime();
                 animation.start();
             } else {

@@ -1,7 +1,7 @@
 <h1 align="center"><img src="docs/readme/billiards-logo.gif" width="336" height="86" alt="Бильярд"></h1>
 <p align="center">
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-ru.png" width="148" height="42" alt="Скачать игру"></a>
-  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0"><img src="docs/readme/release-ru.png" width="134" height="42" alt="Релиз v1.7.0"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-ru.png" width="148" height="42" alt="Скачать игру"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.8.0"><img src="docs/readme/release-ru.png" width="134" height="42" alt="Релиз v1.8.0"></a>
   <a href="https://t.me/artysolo"><img src="docs/readme/telegram.png" width="152" height="42" alt="Telegram @artysolo"></a>
 </p>
 <p align="center">
@@ -12,7 +12,7 @@
 
 Бильярд на Java. Тренируй удары в одиночку, сыграй в восьмёрку вдвоём за одним компьютером или разбери удар по графикам.
 
-![Стартовое меню v1.7.0. Слева выбор режима, справа бильярдный стол с демонстрацией разбоя](docs/screenshots/club-menu.gif)
+![Стартовое меню с карточками для одиночной игры и игры вдвоём на фоне бильярдного зала](docs/screenshots/v1.8.0/main-menu.png)
 
 <p>
   <a href="#быстрый-запуск"><img src="docs/readme/nav-start-ru.png" width="125" height="34" alt="Быстрый запуск"></a>
@@ -25,7 +25,7 @@
 ## Быстрый запуск
 
 <p>
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-ru.png" width="148" height="42" alt="Скачать игру"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-ru.png" width="148" height="42" alt="Скачать игру"></a>
   <a href="https://adoptium.net/temurin/releases/?version=21"><img src="docs/readme/java-ru.png" width="129" height="42" alt="Скачать Java 21+"></a>
 </p>
 
@@ -34,10 +34,10 @@
 ![Команда запуска набирается в терминале, затем открывается меню игры](docs/readme/launch-demo.gif)
 
 ~~~sh
-java -jar billiards-v1.7.0.jar
+java -jar billiards-v1.8.0.jar
 ~~~
 
-В меню выбери **Играть одному** или **Играть вдвоём**. Демонстрацию разбоя справа можно остановить или повторить.
+В меню выбери **Играть одному** или **Играть вдвоём**.
 
 ## Управление
 
@@ -127,8 +127,8 @@ java -jar billiards-v1.7.0.jar
 
 ## English
 <p align="center">
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
-  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0"><img src="docs/readme/release-en.png" width="134" height="42" alt="Release v1.7.0"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.8.0"><img src="docs/readme/release-en.png" width="134" height="42" alt="Release v1.8.0"></a>
   <a href="https://t.me/artysolo"><img src="docs/readme/telegram.png" width="152" height="42" alt="Telegram @artysolo"></a>
 </p>
 <p align="center">
@@ -139,7 +139,7 @@ java -jar billiards-v1.7.0.jar
 
 A Java pool game for solo practice and local eight-ball. Review completed shots in the built-in charts. The game’s controls are labeled in Russian.
 
-![The v1.7.0 start menu with mode selection on the left and a break demonstration on the right](docs/screenshots/club-menu.gif)
+![The start menu with solo and two-player cards over a pool hall backdrop](docs/screenshots/v1.8.0/main-menu.png)
 
 <p>
   <a href="#quick-start"><img src="docs/readme/nav-start-en.png" width="90" height="34" alt="Quick start"></a>
@@ -152,7 +152,7 @@ A Java pool game for solo practice and local eight-ball. Review completed shots 
 ### Quick start
 
 <p>
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
   <a href="https://adoptium.net/temurin/releases/?version=21"><img src="docs/readme/java-en.png" width="101" height="42" alt="Get Java 21+"></a>
 </p>
 
@@ -161,10 +161,10 @@ Open a terminal in your downloads folder and run the command.
 ![The launch command is typed in the terminal, then the game menu opens](docs/readme/launch-demo.gif)
 
 ~~~sh
-java -jar billiards-v1.7.0.jar
+java -jar billiards-v1.8.0.jar
 ~~~
 
-Choose **Играть одному** for solo practice or **Играть вдвоём** for a local match. You can stop or replay the break demonstration.
+Choose **Играть одному** for solo practice or **Играть вдвоём** for a local match.
 
 ### Controls
 
@@ -254,8 +254,8 @@ The model runs at a fixed **1/240-second** step. It simulates elastic ball colli
 
 ## 简体中文
 <p align="center">
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
-  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.7.0"><img src="docs/readme/release-zh.png" width="134" height="42" alt="v1.7.0 发布页"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.8.0"><img src="docs/readme/release-zh.png" width="134" height="42" alt="v1.8.0 发布页"></a>
   <a href="https://t.me/artysolo"><img src="docs/readme/telegram.png" width="152" height="42" alt="Telegram @artysolo"></a>
 </p>
 <p align="center">
@@ -266,7 +266,7 @@ The model runs at a fixed **1/240-second** step. It simulates elastic ball colli
 
 一款用 Java 编写的台球游戏。可以单人练球、在同一台电脑上双人打八球，也可以通过图表复盘每次击球。游戏内的按钮使用俄语。
 
-![v1.7.0 的启动菜单，左侧选择模式，右侧演示开球](docs/screenshots/club-menu.gif)
+![台球厅背景上的启动菜单，中央可选择单人或双人模式](docs/screenshots/v1.8.0/main-menu.png)
 
 <p>
   <a href="#快速开始"><img src="docs/readme/nav-start-zh.png" width="80" height="34" alt="快速开始"></a>
@@ -279,7 +279,7 @@ The model runs at a fixed **1/240-second** step. It simulates elastic ball colli
 ### 快速开始
 
 <p>
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.7.0/billiards-v1.7.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
   <a href="https://adoptium.net/temurin/releases/?version=21"><img src="docs/readme/java-zh.png" width="115" height="42" alt="下载 Java 21+"></a>
 </p>
 
@@ -288,10 +288,10 @@ The model runs at a fixed **1/240-second** step. It simulates elastic ball colli
 ![在终端输入启动命令后，游戏菜单打开](docs/readme/launch-demo.gif)
 
 ~~~sh
-java -jar billiards-v1.7.0.jar
+java -jar billiards-v1.8.0.jar
 ~~~
 
-选择 **Играть одному** 开始单人练习，或选择 **Играть вдвоём** 开始本地双人游戏。菜单中的开球演示可以停止或重播。
+选择 **Играть одному** 开始单人练习，或选择 **Играть вдвоём** 开始本地双人游戏。
 
 ### 操作方法
 
