@@ -1,7 +1,7 @@
 <h1 align="center"><img src="docs/readme/billiards-logo.gif" width="336" height="86" alt="Billiards"></h1>
 <p align="center">
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
-  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.8.0"><img src="docs/readme/release-en.png" width="134" height="42" alt="Release v1.8.0"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.9.0/billiards-v1.9.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.9.0"><img src="docs/readme/release-en.png" width="134" height="42" alt="Release v1.9.0"></a>
   <a href="https://t.me/artysolo"><img src="docs/readme/telegram.png" width="152" height="42" alt="Telegram @artysolo"></a>
 </p>
 <p align="center">
@@ -12,7 +12,7 @@
 
 A Java pool game for solo practice and local eight-ball. Review completed shots in the built-in charts. The game’s controls are labeled in Russian.
 
-![The start menu with solo and two-player cards over a pool hall backdrop](docs/screenshots/v1.8.0/main-menu.png)
+![The start menu with solo and two-player cards over a pool hall backdrop](docs/screenshots/v1.9.0/main-menu.png)
 
 <p>
   <a href="#quick-start"><img src="docs/readme/nav-start-en.png" width="90" height="34" alt="Quick start"></a>
@@ -25,7 +25,7 @@ A Java pool game for solo practice and local eight-ball. Review completed shots 
 ## Quick start
 
 <p>
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.9.0/billiards-v1.9.0.jar"><img src="docs/readme/download-en.png" width="148" height="42" alt="Download game"></a>
   <a href="https://adoptium.net/temurin/releases/?version=21"><img src="docs/readme/java-en.png" width="101" height="42" alt="Get Java 21+"></a>
 </p>
 
@@ -34,7 +34,7 @@ Open a terminal in your downloads folder and run the command.
 ![The launch command is typed in the terminal, then the game menu opens](docs/readme/launch-demo.gif)
 
 ~~~sh
-java -jar billiards-v1.8.0.jar
+java -jar billiards-v1.9.0.jar
 ~~~
 
 Choose **Играть одному** for solo practice or **Играть вдвоём** for a local match.

@@ -1,7 +1,7 @@
 <h1 align="center"><img src="docs/readme/billiards-logo.gif" width="336" height="86" alt="台球"></h1>
 <p align="center">
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
-  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.8.0"><img src="docs/readme/release-zh.png" width="134" height="42" alt="v1.8.0 发布页"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.9.0/billiards-v1.9.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/tag/v1.9.0"><img src="docs/readme/release-zh.png" width="134" height="42" alt="v1.9.0 发布页"></a>
   <a href="https://t.me/artysolo"><img src="docs/readme/telegram.png" width="152" height="42" alt="Telegram @artysolo"></a>
 </p>
 <p align="center">
@@ -12,7 +12,7 @@
 
 一款用 Java 编写的台球游戏。可以单人练球、在同一台电脑上双人打八球，也可以通过图表复盘每次击球。游戏内的按钮使用俄语。
 
-![台球厅背景上的启动菜单，中央可选择单人或双人模式](docs/screenshots/v1.8.0/main-menu.png)
+![台球厅背景上的启动菜单，中央可选择单人或双人模式](docs/screenshots/v1.9.0/main-menu.png)
 
 <p>
   <a href="#快速开始"><img src="docs/readme/nav-start-zh.png" width="80" height="34" alt="快速开始"></a>
@@ -25,7 +25,7 @@
 ## 快速开始
 
 <p>
-  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.8.0/billiards-v1.8.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
+  <a href="https://github.com/arty12124/builard_physics/releases/download/v1.9.0/billiards-v1.9.0.jar"><img src="docs/readme/download-zh.png" width="148" height="42" alt="下载游戏"></a>
   <a href="https://adoptium.net/temurin/releases/?version=21"><img src="docs/readme/java-zh.png" width="115" height="42" alt="下载 Java 21+"></a>
 </p>
 
@@ -34,7 +34,7 @@
 ![在终端输入启动命令后，游戏菜单打开](docs/readme/launch-demo.gif)
 
 ~~~sh
-java -jar billiards-v1.8.0.jar
+java -jar billiards-v1.9.0.jar
 ~~~
 
 选择 **Играть одному** 开始单人练习，或选择 **Играть вдвоём** 开始本地双人游戏。

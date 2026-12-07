@@ -25,13 +25,12 @@ final class WelcomeScene extends JPanel {
     private static final double BREAK_AT = 1.22;
     private static final double END_AT = 4.65;
     private static final double ENTRANCE_SECONDS = .24;
-    private static final double TABLE_CENTER = .842;
-    private static final double TABLE_DEPTH = .53;
     private static final BufferedImage GRAIN = grain();
-    private final BilliardsModel demo = new BilliardsModel();
+    private final BilliardsModel demo = createDemo();
     private BilliardsModel.State state = demo.snapshot();
     private final Timer timer = new Timer(16, event -> animate());
     private BufferedImage backdrop;
+    private LobbyTable table;
     private long started;
     private double elapsed;
     private boolean struck;
@@ -55,6 +54,15 @@ final class WelcomeScene extends JPanel {
         played = true;
         started = System.nanoTime();
         timer.start();
+    }
+
+    private static BilliardsModel createDemo() {
+        var model = new BilliardsModel();
+        // Keep the rack in view below the menu cards.
+        var rack = model.snapshot().balls().stream().map(ball -> new BilliardsModel.BallView(
+                ball.number(), ball.x(), ball.y() + .36, 0, 0, false)).toList();
+        model.reset(rack);
+        return model;
     }
 
     private void animate() {
@@ -83,24 +91,19 @@ final class WelcomeScene extends JPanel {
         if (width < 2 || height < 2) return;
         var g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        double scale = Math.max(1, Math.min(width * .36, height * .64));
         if (backdrop == null || backdrop.getWidth() != width || backdrop.getHeight() != height) {
-            backdrop = makeBackdrop(width, height, scale);
+            table = new LobbyTable(width, height);
+            backdrop = makeBackdrop(width, height, table);
         }
         g.drawImage(backdrop, 0, 0, null);
-        var table = (Graphics2D) g.create();
-        positionTable(table, width, height, scale);
-        if (!struck) drawCue(table);
-        for (var ball : state.balls()) {
-            if (!ball.pocketed()) TablePanel.drawBall(table, ball, scale * TABLE_DEPTH);
-        }
-        table.dispose();
+        double pull = Math.sin(Math.PI * Math.clamp(elapsed / BREAK_AT, 0, 1));
+        table.paintShot(g, state, !struck, pull);
         g.setPaint(new GradientPaint(0, height * .55f, new Color(8, 21, 34, 178),
-                0, height * .82f, new Color(8, 21, 34, 30)));
+                0, height * .82f, new Color(8, 21, 34, 70)));
         g.fillRect(0, (int) (height * .55), width, height);
-        g.setPaint(new GradientPaint(0, height * .86f, new Color(5, 14, 24, 0),
-                0, height, new Color(5, 14, 24, 223)));
-        g.fillRect(0, (int) (height * .86), width, height);
+        g.setPaint(new GradientPaint(0, height * .9f, new Color(5, 14, 24, 0),
+                0, height, new Color(5, 14, 24, 180)));
+        g.fillRect(0, (int) (height * .9), width, height);
         if (timer.isRunning() && elapsed < ENTRANCE_SECONDS) {
             double remaining = 1 - elapsed / ENTRANCE_SECONDS;
             g.setComposite(AlphaComposite.SrcOver.derive((float) (.18 * remaining * remaining * remaining)));
@@ -110,7 +113,7 @@ final class WelcomeScene extends JPanel {
         g.dispose();
     }
 
-    private static BufferedImage makeBackdrop(int width, int height, double scale) {
+    private static BufferedImage makeBackdrop(int width, int height, LobbyTable table) {
         var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         var g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -118,18 +121,7 @@ final class WelcomeScene extends JPanel {
         for (int y = 0; y < height; y += GRAIN.getHeight()) {
             for (int x = 0; x < width; x += GRAIN.getWidth()) g.drawImage(GRAIN, x, y, null);
         }
-        float shadowX = (float) (width * .5);
-        float shadowY = (float) (height * TABLE_CENTER + scale * .22);
-        float radius = (float) (scale * 1.48);
-        var shadow = (Graphics2D) g.create();
-        shadow.translate(0, shadowY * .48);
-        shadow.scale(1, .52);
-        shadow.setPaint(new RadialGradientPaint(shadowX, shadowY, radius, new float[]{0, .55f, 1},
-                new Color[]{new Color(0, 0, 0, 154), new Color(0, 0, 0, 94), new Color(0, 0, 0, 0)}));
-        shadow.fill(new Ellipse2D.Float(shadowX - radius, shadowY - radius, radius * 2, radius * 2));
-        shadow.dispose();
-        positionTable(g, width, height, scale);
-        TableSkin.CLASSIC.paint(g);
+        table.paint(g);
         g.dispose();
         return image;
     }
@@ -181,28 +173,6 @@ final class WelcomeScene extends JPanel {
         g.fill(shade);
         g.setColor(new Color(0x97bccc));
         g.draw(new Line2D.Double(x - 17, y, x + 17, y));
-    }
-
-    private static void positionTable(Graphics2D g, int width, int height, double scale) {
-        g.translate(width * .5, height * TABLE_CENTER);
-        g.rotate(-.034);
-        g.shear(.15, 0);
-        g.scale(scale, scale * TABLE_DEPTH);
-        g.translate(-BilliardsModel.WIDTH / 2, -BilliardsModel.HEIGHT / 2);
-    }
-
-    private void drawCue(Graphics2D g) {
-        var aim = (Graphics2D) g.create();
-        aim.clip(TableSkin.FELT);
-        var cue = state.cue();
-        aim.setColor(new Color(245, 220, 165, 125));
-        aim.setStroke(new BasicStroke(.0035f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1,
-                new float[]{.018f, .015f}, 0));
-        aim.draw(new Line2D.Double(cue.x() + .04, cue.y(), BilliardsModel.WIDTH * .68 - .06, cue.y()));
-        double pull = Math.sin(Math.PI * Math.clamp(elapsed / BREAK_AT, 0, 1));
-        aim.translate(cue.x() - .031 - .105 * pull, cue.y());
-        CueSkin.CLASSIC.paint(aim);
-        aim.dispose();
     }
 
     private static BufferedImage grain() {

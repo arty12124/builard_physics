@@ -5,6 +5,9 @@ import javax.swing.JButton;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -19,8 +22,11 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.LinearGradientPaint;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
+import java.awt.event.HierarchyEvent;
+import java.awt.geom.Area;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
@@ -58,13 +64,24 @@ final class WelcomeMenu extends JPanel {
     }
 
     private static JPanel makeModes(Runnable solo, Runnable duo) {
-        var center = new JPanel(new GridBagLayout());
+        var soloButton = new ModeButton("Играть одному", "Свободная тренировка", true, solo);
+        var duoButton = new ModeButton("Играть вдвоём", "Партия за одним компьютером", false, duo);
+        var center = new JPanel(new GridBagLayout()) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                super.paintComponent(graphics);
+                soloButton.paintGlow(graphics);
+                duoButton.paintGlow(graphics);
+            }
+        };
         center.setOpaque(false);
+        soloButton.glowLayer = center;
+        duoButton.glowLayer = center;
         var title = StudioTheme.label("Выбери режим игры", 32, Font.BOLD, TEXT);
         var cards = new JPanel(new GridLayout(1, 2, 24, 0));
         cards.setOpaque(false);
-        cards.add(new ModeButton("Играть одному", "Свободная тренировка", true, solo));
-        cards.add(new ModeButton("Играть вдвоём", "Партия за одним компьютером", false, duo));
+        cards.add(soloButton);
+        cards.add(duoButton);
 
         var row = new GridBagConstraints();
         row.gridx = 0;
@@ -122,11 +139,24 @@ final class WelcomeMenu extends JPanel {
         private static final int WIDTH = 314;
         private static final int ART_HEIGHT = 207;
         private static final int HEIGHT = ART_HEIGHT + 77;
+        private static final int LEFT = 6;
+        private static final int TOP = 3;
+        private static final int PRESS_OFFSET = 4;
+        private static final int GLOW_RADIUS = 18;
+        private static final long FADE_NANOS = 150_000_000;
+        private static final long COLOR_CYCLE_NANOS = 4_800_000_000L;
+        private static final float[] COLOR_STOPS = {0, .25f, .5f, .75f, 1};
+        private static final Area GLOW_AREA = glowArea();
         private static final Color GOLD = new Color(0xffd18a);
         private static final Color JADE = new Color(0x88ebd3);
         private final String detail;
         private final Color accent;
         private final BufferedImage art;
+        private final boolean reduceMotion = Boolean.getBoolean("billiards.reduceMotion");
+        private final Timer glowTimer = new Timer(33, event -> updateGlow());
+        private JPanel glowLayer;
+        private float hoverAmount;
+        private long lastGlowTick;
 
         ModeButton(String label, String detail, boolean primary, Runnable action) {
             super(label);
@@ -141,6 +171,66 @@ final class WelcomeMenu extends JPanel {
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             getAccessibleContext().setAccessibleDescription(detail);
             addActionListener(event -> action.run());
+            getModel().addChangeListener(event -> {
+                if (isShowing() && !glowTimer.isRunning() && hoverAmount != (getModel().isRollover() ? 1f : 0f)) {
+                    lastGlowTick = System.nanoTime();
+                    glowTimer.start();
+                }
+            });
+            addHierarchyListener(event -> {
+                if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && !isShowing()) {
+                    glowTimer.stop();
+                    hoverAmount = 0;
+                    getModel().setRollover(false);
+                }
+            });
+        }
+
+        private void updateGlow() {
+            long now = System.nanoTime();
+            boolean hovered = getModel().isRollover();
+            float step = (now - lastGlowTick) / (float) FADE_NANOS;
+            lastGlowTick = now;
+            hoverAmount = Math.clamp(hoverAmount + (hovered ? step : -step), 0f, 1f);
+            if ((!hovered && hoverAmount == 0) || (reduceMotion && hoverAmount == 1)) glowTimer.stop();
+
+            var origin = SwingUtilities.convertPoint(this, LEFT - GLOW_RADIUS, TOP - GLOW_RADIUS, glowLayer);
+            glowLayer.repaint(origin.x, origin.y, WIDTH + 2 * GLOW_RADIUS, HEIGHT + 2 * GLOW_RADIUS + PRESS_OFFSET);
+        }
+
+        private void paintGlow(Graphics graphics) {
+            if (hoverAmount == 0) return;
+            var g = (Graphics2D) graphics.create();
+            var origin = SwingUtilities.convertPoint(this, LEFT, faceTop(), glowLayer);
+            g.translate(origin.x, origin.y);
+            g.clip(GLOW_AREA);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            float phase = reduceMotion ? .83f : (lastGlowTick % COLOR_CYCLE_NANOS) / (float) COLOR_CYCLE_NANOS;
+            var colors = new Color[COLOR_STOPS.length];
+            for (int i = 0; i < colors.length; i++) {
+                colors[i] = Color.getHSBColor(phase + COLOR_STOPS[i] * .86f, .76f, 1f);
+            }
+            g.setPaint(new LinearGradientPaint(0, 0, WIDTH, HEIGHT, COLOR_STOPS, colors));
+            float opacity = hoverAmount * hoverAmount * (3 - 2 * hoverAmount);
+            for (int spread = GLOW_RADIUS; spread >= 2; spread -= 2) {
+                float strength = (GLOW_RADIUS - spread + 2f) / GLOW_RADIUS;
+                g.setComposite(AlphaComposite.SrcOver.derive(opacity * .22f * strength * strength));
+                g.fillRoundRect(-spread, -spread, WIDTH + 2 * spread, HEIGHT + 2 * spread,
+                        14 + 2 * spread, 14 + 2 * spread);
+            }
+            g.dispose();
+        }
+
+        private static Area glowArea() {
+            var ring = new Area(new RoundRectangle2D.Double(-GLOW_RADIUS, -GLOW_RADIUS,
+                    WIDTH + 2 * GLOW_RADIUS, HEIGHT + 2 * GLOW_RADIUS, 14 + 2 * GLOW_RADIUS, 14 + 2 * GLOW_RADIUS));
+            ring.subtract(new Area(new RoundRectangle2D.Double(0, 0, WIDTH, HEIGHT, 14, 14)));
+            return ring;
+        }
+
+        private int faceTop() {
+            return getModel().isArmed() && getModel().isPressed() ? TOP + PRESS_OFFSET : TOP;
         }
 
         @Override
@@ -149,9 +239,8 @@ final class WelcomeMenu extends JPanel {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             boolean highlighted = getModel().isRollover() || isFocusOwner();
-            boolean pressed = getModel().isArmed() && getModel().isPressed();
-            g.translate(6, pressed ? 7 : 3);
-            g.setColor(new Color(0, 4, 9, 122));
+            g.translate(LEFT, faceTop());
+            g.setColor(new Color(0, 4, 9, Math.round(122 - 62 * hoverAmount)));
             g.fillRoundRect(-3, 5, WIDTH + 6, HEIGHT + 4, 18, 18);
 
             var face = (Graphics2D) g.create();

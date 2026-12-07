@@ -21,6 +21,10 @@ final class PocketBall {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         int size = Math.max(1, (int) Math.round(radius * 2));
         g.drawImage(sphere(number), -size / 2, -size / 2, size, size, null);
+        if (number == 0) {
+            g.dispose();
+            return;
+        }
 
         double centerX = Math.sin(roll) * radius * .62;
         double centerY = Math.sin(roll * .7) * radius * .22;
